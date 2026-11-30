@@ -2,7 +2,415 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="URUMURI AI ADMIN Dashboard">
 <title>URUMURI AI ADMIN</title><style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #08152f;
+  color: white;
+}
+
+header {
+  background: linear-gradient(120deg,#102d63,#39246b);
+  padding: 25px 15px;
+  text-align: center;
+  border-bottom: 2px solid gold;
+}
+
+header h1 {
+  color: gold;
+  margin: 0;
+}
+
+header p {
+  color: #ddd;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.welcome {
+  margin-bottom: 25px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 18px;
+}
+
+.card {
+  background: #142b50;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #294c80;
+}
+
+.card h3 {
+  color: gold;
+  margin-top: 0;
+}
+
+.number {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.section {
+  background: #142b50;
+  padding: 22px;
+  margin-top: 25px;
+  border-radius: 14px;
+  border: 1px solid #294c80;
+}
+
+.section h2 {
+  color: gold;
+}
+
+button {
+  background: gold;
+  color: #08152f;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: bold;
+  margin: 5px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffdf55;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 7px;
+  border: 1px solid #42618b;
+  background: #08152f;
+  color: white;
+  font-size: 15px;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.price-card {
+  background: #0b2043;
+  border: 1px solid gold;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.price-card h3 {
+  color: gold;
+}
+
+.price {
+  font-size: 25px;
+  font-weight: bold;
+  margin: 15px 0;
+}
+
+.price-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.price-table th,
+.price-table td {
+  border: 1px solid #42618b;
+  padding: 13px 8px;
+  text-align: center;
+}
+
+.price-table th {
+  color: gold;
+  background: #0b2043;
+}
+
+.notice {
+  background: #263e60;
+  padding: 14px;
+  border-radius: 8px;
+  margin-top: 20px;
+  color: white;
+}
+
+.result {
+  color: gold;
+  font-weight: bold;
+  margin-top: 15px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #aaa;
+}
+
+@media(max-width:600px) {
+  .price-table {
+    font-size: 13px;
+  }
+
+  .price-table th,
+  .price-table td {
+    padding: 9px 4px;
+  }
+}
+</style></head><body><header>
+  <h1>☀️ URUMURI AI ADMIN</h1>
+  <p>Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
+</header><div class="container">  <div class="welcome">
+    <h2>Murakaza neza muri Admin Dashboard</h2>
+    <p>Aha ni ho uzajya ucunga ibikorwa bya Urumuri AI.</p>
+  </div>  <div class="cards"><div class="card">
+  <h3>👥 Abakoresha</h3>
+  <div class="number">--</div>
+  <p>Imibare izahuzwa na database.</p>
+</div>
+
+<div class="card">
+  <h3>💰 Amafaranga</h3>
+  <div class="number">-- RWF</div>
+  <p>Raporo z'amafaranga azinjira.</p>
+</div>
+
+<div class="card">
+  <h3>💬 Ibibazo</h3>
+  <div class="number">--</div>
+  <p>Ibibazo byabajijwe Urumuri AI.</p>
+</div>
+
+<div class="card">
+  <h3>⚙️ Imikorere</h3>
+  <div class="number">ACTIVE</div>
+  <p>Imiterere y'ubuyobozi.</p>
+</div>
+
+  </div>  <div class="section">
+    <h2>📚 Education</h2>
+    <p>Gucunga ibikorwa by'uburezi.</p>
+    <button type="button">Gucunga Education</button>
+  </div>  <div class="section">
+    <h2>💼 Ubucuruzi</h2>
+    <p>Gucunga ibikorwa by'ubucuruzi.</p>
+    <button type="button">Gucunga Ubucuruzi</button>
+  </div>  <div class="section">
+    <h2>⛑️ Ubuvuzi</h2>
+    <p>Gucunga ibikorwa by'ubuvuzi.</p>
+    <button type="button">Gucunga Ubuvuzi</button>
+  </div>  <div class="section">
+    <h2>📢 ADVERTISING MANAGEMENT</h2>
+    <p>Gucunga amatangazo yamamaza kuri URUMURI AI.</p><div class="pricing-grid">
+
+  <div class="price-card">
+    <h3>🇷🇼 RWANDA</h3>
+    <div class="price">500 RWF</div>
+    <p>Umunsi umwe</p>
+    <p>Kwamamaza kuri Urumuri AI.</p>
+  </div>
+
+  <div class="price-card">
+    <h3>🌍 INTERNATIONAL</h3>
+    <div class="price">$5 USD</div>
+    <p>Umunsi umwe</p>
+    <p>Kwamamaza kuri Urumuri AI.</p>
+  </div>
+
+</div>
+
+<h3 style="color:gold;margin-top:30px;">
+  Advertising Packages
+</h3>
+
+<table class="price-table">
+  <tr>
+    <th>Igihe</th>
+    <th>Rwanda</th>
+    <th>International</th>
+  </tr>
+
+  <tr>
+    <td>Umunsi 1</td>
+    <td>500 RWF</td>
+    <td>$5</td>
+  </tr>
+
+  <tr>
+    <td>Iminsi 7</td>
+    <td>3,000 RWF</td>
+    <td>$30</td>
+  </tr>
+
+  <tr>
+    <td>Iminsi 30</td>
+    <td>12,000 RWF</td>
+    <td>$120</td>
+  </tr>
+</table>
+
+<div class="notice">
+  <strong>Igiciro cy'itangazo:</strong>
+  Ibiciro by'amatangazo bizajya bicungwa na Admin.
+  Ibiciro by'igihe kirekire birimo igabanyirizwa.
+  <br><br>
+  Icyitonderwa: Ibi ni ibiciro bigaragara kuri Dashboard.
+  Guhuza ubwishyu na D1 Database bizakorwa mu ntambwe ikurikira.
+</div>
+
+  </div>  <div class="section">
+    <h2>📝 ADVERTISER REGISTRATION</h2><p>Andikisha umuntu cyangwa kompanyi ishaka kwamamaza kuri URUMURI AI.</p>
+
+<form id="advertiserForm">
+
+  <label>Izina ry'umukiriya cyangwa kompanyi</label>
+  <input type="text" id="advertiserName"
+    required placeholder="Andika izina">
+
+  <label>Telephone cyangwa Email</label>
+  <input type="text" id="advertiserContact"
+    required placeholder="Andika telefone cyangwa email">
+
+  <label>Igihugu</label>
+  <select id="advertiserCountry" required>
+    <option value="">Hitamo igihugu</option>
+    <option value="Rwanda">Rwanda</option>
+    <option value="International">Other Countries</option>
+  </select>
+
+  <label>Igihe cyo kwamamaza</label>
+  <select id="advertiserDuration" required>
+    <option value="">Hitamo igihe</option>
+    <option value="1">Umunsi 1</option>
+    <option value="7">Iminsi 7</option>
+    <option value="30">Iminsi 30</option>
+  </select>
+
+  <label>Ubutumwa bw'itangazo</label>
+  <textarea id="advertiserMessage"
+    rows="4"
+    placeholder="Andika ibisobanuro by'itangazo"
+    required></textarea>
+
+  <button type="button" onclick="calculateAdPrice()">
+    BARA IGICIRO
+  </button>
+
+  <button type="submit">
+    ANDIKISHA UMUKIRIYA
+  </button>
+
+  <h3 id="adPrice" class="result">
+    Igiciro: Kitarabarwa
+  </h3>
+
+  <p id="registrationMessage" class="result"></p>
+
+</form>
+
+  </div>  <div class="section">
+    <h2>💰 Financial Reports</h2>
+    <p>Ahazajya hagaragara raporo z'amafaranga.</p>
+    <button type="button">Reba Raporo</button>
+    <div class="notice">
+      Financial reports zitegereje guhuza na D1 Database.
+    </div>
+  </div></div><footer>
+  © 2026 URUMURI AI ADMIN
+  <br>
+  All Rights Reserved.
+</footer><script>
+
+function calculateAdPrice() {
+
+  const country =
+    document.getElementById("advertiserCountry").value;
+
+  const days =
+    Number(document.getElementById("advertiserDuration").value);
+
+  const prices = {
+    Rwanda: {
+      1: 500,
+      7: 3000,
+      30: 12000
+    },
+    International: {
+      1: 5,
+      7: 30,
+      30: 120
+    }
+  };
+
+  if (!country || !days) {
+    alert("Hitamo igihugu n'igihe cyo kwamamaza.");
+    return;
+  }
+
+  const price = prices[country][days];
+
+  document.getElementById("adPrice").textContent =
+    country === "Rwanda"
+      ? "Igiciro: " + price + " RWF"
+      : "Igiciro: $" + price + " USD";
+}
+
+document.getElementById("advertiserForm")
+.addEventListener("submit", function(event) {
+
+  event.preventDefault();
+
+  calculateAdPrice();
+
+  const name =
+    document.getElementById("advertiserName").value.trim();
+
+  const contact =
+    document.getElementById("advertiserContact").value.trim();
+
+  const country =
+    document.getElementById("advertiserCountry").value;
+
+  const duration =
+    document.getElementById("advertiserDuration").value;
+
+  const message =
+    document.getElementById("advertiserMessage").value.trim();
+
+  if (!name || !contact || !country || !duration || !message) {
+    return;
+  }
+
+  document.getElementById("registrationMessage").textContent =
+    "Amakuru yakiriwe kuri iyi page. Guhuza na D1 Database biracyategerejwe.";
+
+});<!DOCTYPE html><html lang="rw">
+<head>
+<meta charset="UTF-8">
+
 * { box-sizing: border-box; }
 <!-- ADVERTISER REGISTRATION -->
 
@@ -333,4 +741,8 @@ footer {
   © 2026 URUMURI AI ADMIN
   <br>All Rights Reserved.
 </footer></body>
-  </html>
+      </html>
+            
+
+</script></body>
+      </html>
