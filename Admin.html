@@ -4,7 +4,100 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>URUMURI AI ADMIN</title><style>
 * { box-sizing: border-box; }
+<!-- ADVERTISER REGISTRATION -->
 
+<div class="section">
+
+  <h2>📝 ADVERTISER REGISTRATION</h2>
+  <p>Andikisha umuntu cyangwa kompanyi ishaka kwamamaza kuri URUMURI AI.</p>
+
+  <form id="advertiserForm">
+
+    <label>Izina ry'umukiriya cyangwa kompanyi</label>
+    <input type="text" id="advertiserName" required
+    placeholder="Andika izina">
+
+    <br><br>
+
+    <label>Telephone cyangwa Email</label>
+    <input type="text" id="advertiserContact" required
+    placeholder="Andika telefone cyangwa email">
+
+    <br><br>
+
+    <label>Igihugu</label>
+    <select id="advertiserCountry" required>
+      <option value="">Hitamo igihugu</option>
+      <option value="Rwanda">Rwanda</option>
+      <option value="International">Other Countries</option>
+    </select>
+
+    <br><br>
+
+    <label>Igihe cyo kwamamaza</label>
+    <select id="advertiserDuration" required>
+      <option value="">Hitamo igihe</option>
+      <option value="1">Umunsi 1</option>
+      <option value="7">Iminsi 7</option>
+      <option value="30">Iminsi 30</option>
+    </select>
+
+    <br><br>
+
+    <label>Ubutumwa bw'itangazo</label>
+    <textarea id="advertiserMessage"
+    placeholder="Andika ibisobanuro by'itangazo"
+    required></textarea>
+
+    <br><br>
+
+    <button type="button" onclick="calculateAdPrice()">
+      BARA IGICIRO
+    </button>
+
+    <h3 id="adPrice" style="color:gold;">
+      Igiciro: Kitarabarwa
+    </h3>
+
+  </form>
+
+</div>
+
+<script>
+function calculateAdPrice() {
+
+  const country =
+    document.getElementById("advertiserCountry").value;
+
+  const days =
+    Number(document.getElementById("advertiserDuration").value);
+
+  const prices = {
+    Rwanda: {
+      1: 500,
+      7: 3000,
+      30: 12000
+    },
+    International: {
+      1: 5,
+      7: 30,
+      30: 120
+    }
+  };
+
+  if (!country || !days) {
+    alert("Hitamo igihugu n'igihe cyo kwamamaza.");
+    return;
+  }
+
+  const price = prices[country][days];
+
+  document.getElementById("adPrice").textContent =
+    country === "Rwanda"
+    ? "Igiciro: " + price + " RWF"
+    : "Igiciro: $" + price + " USD";
+}
+</script>
 body {
   margin: 0;
   font-family: Arial, sans-serif;
