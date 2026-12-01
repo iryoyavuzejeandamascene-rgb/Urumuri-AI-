@@ -62,6 +62,7 @@ header p {
 .number {
   font-size: 28px;
   font-weight: bold;
+  color: white;
 }
 
 .section {
@@ -164,6 +165,47 @@ label {
   margin-top: 15px;
 }
 
+.status {
+  padding: 12px;
+  background: #263e60;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+
+.status.pending {
+  border-left: 4px solid gold;
+}
+
+.status.success {
+  border-left: 4px solid #24d18a;
+}
+
+.status.error {
+  border-left: 4px solid #ff6464;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+.admin-table th,
+.admin-table td {
+  border: 1px solid #42618b;
+  padding: 12px;
+  text-align: left;
+}
+
+.admin-table th {
+  color: gold;
+  background: #0b2043;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
 footer {
   text-align: center;
   padding: 25px;
@@ -171,83 +213,87 @@ footer {
 }
 
 @media(max-width:600px) {
-  .price-table {
+  .container {
+    padding: 12px;
+  }
+
+  .price-table,
+  .admin-table {
     font-size: 13px;
   }
 
   .price-table th,
-  .price-table td {
-    padding: 9px 4px;
+  .price-table td,
+  .admin-table th,
+  .admin-table td {
+    padding: 9px 5px;
+  }
+
+  .section {
+    padding: 16px;
   }
 }
 </style></head><body><header>
   <h1>☀️ URUMURI AI ADMIN</h1>
   <p>Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
-</header><div class="container">  <div class="welcome">
-    <h2>Murakaza neza muri Admin Dashboard</h2>
-    <p>Aha ni ho uzajya ucunga ibikorwa bya Urumuri AI.</p>
-  </div>  <div class="cards"><div class="card">
-  <h3>👥 Abakoresha</h3>
-  <div class="number">--</div>
-  <p>Imibare izahuzwa na database.</p>
-</div>
-
-<div class="card">
-  <h3>💰 Amafaranga</h3>
-  <div class="number">-- RWF</div>
-  <p>Raporo z'amafaranga azinjira.</p>
-</div>
-
-<div class="card">
-  <h3>💬 Ibibazo</h3>
-  <div class="number">--</div>
-  <p>Ibibazo byabajijwe Urumuri AI.</p>
-</div>
-
-<div class="card">
-  <h3>⚙️ Imikorere</h3>
-  <div class="number">ACTIVE</div>
-  <p>Imiterere y'ubuyobozi.</p>
-</div>
-
-  </div>  <div class="section">
-    <h2>📚 Education</h2>
-    <p>Gucunga ibikorwa by'uburezi.</p>
-    <button type="button">Gucunga Education</button>
-  </div>  <div class="section">
-    <h2>💼 Ubucuruzi</h2>
-    <p>Gucunga ibikorwa by'ubucuruzi.</p>
-    <button type="button">Gucunga Ubucuruzi</button>
-  </div>  <div class="section">
-    <h2>⛑️ Ubuvuzi</h2>
-    <p>Gucunga ibikorwa by'ubuvuzi.</p>
-    <button type="button">Gucunga Ubuvuzi</button>
-  </div>  <div class="section">
-    <h2>📢 ADVERTISING MANAGEMENT</h2>
-    <p>Gucunga amatangazo yamamaza kuri URUMURI AI.</p><div class="pricing-grid">
-
-  <div class="price-card">
-    <h3>🇷🇼 RWANDA</h3>
-    <div class="price">500 RWF</div>
-    <p>Umunsi umwe</p>
-    <p>Kwamamaza kuri Urumuri AI.</p>
+</header><div class="container"><div class="welcome">
+  <h2>Murakaza neza muri Admin Dashboard</h2>
+  <p>Aha ni ho uzajya ucunga ibikorwa bya Urumuri AI.</p>
+  <div class="status pending" id="systemStatus">
+    Imibare ya Database itegereje guhuza na Worker.
   </div>
-
-  <div class="price-card">
-    <h3>🌍 INTERNATIONAL</h3>
-    <div class="price">$5 USD</div>
-    <p>Umunsi umwe</p>
-    <p>Kwamamaza kuri Urumuri AI.</p>
-  </div>
-
+</div><!-- DASHBOARD STATISTICS --><div class="cards">  <div class="card">
+    <h3>👥 Abakoresha</h3>
+    <div class="number" id="totalUsers">--</div>
+    <p>Umubare w'abakoresha Urumuri AI.</p>
+  </div>  <div class="card">
+    <h3>💰 Amafaranga</h3>
+    <div class="number" id="totalRevenue">-- RWF</div>
+    <p>Amafaranga yinjijwe.</p>
+  </div>  <div class="card">
+    <h3>💬 Ibibazo</h3>
+    <div class="number" id="totalQuestions">--</div>
+    <p>Ibibazo byabajijwe Urumuri AI.</p>
+  </div>  <div class="card">
+    <h3>📢 Amatangazo</h3>
+    <div class="number" id="totalAds">--</div>
+    <p>Abamamaza biyandikishije.</p>
+  </div></div><!-- MAIN CATEGORIES --><div class="section">
+  <h2>📚 Education</h2>
+  <p>Gucunga ibikorwa by'uburezi.</p>
+  <button type="button" onclick="showCategory('Education')">
+    Gucunga Education
+  </button>
+</div><div class="section">
+  <h2>💼 Ubucuruzi</h2>
+  <p>Gucunga ibikorwa by'ubucuruzi.</p>
+  <button type="button" onclick="showCategory('Ubucuruzi')">
+    Gucunga Ubucuruzi
+  </button>
+</div><div class="section">
+  <h2>⛑️ Ubuvuzi</h2>
+  <p>Gucunga ibikorwa by'ubuvuzi.</p>
+  <button type="button" onclick="showCategory('Ubuvuzi')">
+    Gucunga Ubuvuzi
+  </button>
+</div><!-- ADVERTISING MANAGEMENT --><div class="section">  <h2>📢 ADVERTISING MANAGEMENT</h2>  <p>Gucunga amatangazo yamamaza kuri URUMURI AI.</p>  <div class="pricing-grid"><div class="price-card">
+  <h3>🇷🇼 RWANDA</h3>
+  <div class="price">500 RWF</div>
+  <p>Umunsi umwe</p>
+  <p>Kwamamaza kuri Urumuri AI.</p>
 </div>
 
-<h3 style="color:gold;margin-top:30px;">
-  Advertising Packages
-</h3>
+<div class="price-card">
+  <h3>🌍 INTERNATIONAL</h3>
+  <div class="price">$5 USD</div>
+  <p>Umunsi umwe</p>
+  <p>Kwamamaza kuri Urumuri AI.</p>
+</div>
 
-<table class="price-table">
-  <tr>
+  </div>  <h3 style="color:gold;margin-top:30px;">
+    Advertising Packages
+  </h3>  <div class="table-wrap">
+    <table class="price-table">  <tr>
     <th>Igihe</th>
     <th>Rwanda</th>
     <th>International</th>
@@ -270,79 +316,154 @@ footer {
     <td>12,000 RWF</td>
     <td>$120</td>
   </tr>
+
 </table>
 
-<div class="notice">
-  <strong>Igiciro cy'itangazo:</strong>
-  Ibiciro by'amatangazo bizajya bicungwa na Admin.
-  Ibiciro by'igihe kirekire birimo igabanyirizwa.
-  <br><br>
-  Icyitonderwa: Ibi ni ibiciro bigaragara kuri Dashboard.
-  Guhuza ubwishyu na D1 Database bizakorwa mu ntambwe ikurikira.
+  </div>  <div class="notice">
+    <strong>Igiciro cy'itangazo:</strong>
+    Ibiciro bizajya bicungwa na Admin.
+    <br><br>
+    Icyitonderwa: Ibi ni ibiciro byateganyijwe kuri Dashboard.
+    Guhuza ubwishyu na D1 Database bizakorwa mu ntambwe ikurikira.
+  </div></div><!-- ADVERTISER REGISTRATION --><div class="section">  <h2>📝 ADVERTISER REGISTRATION</h2>  <p>
+    Andikisha umuntu cyangwa kompanyi ishaka kwamamaza kuri URUMURI AI.
+  </p>  <form id="advertiserForm"><label>Izina ry'umukiriya cyangwa kompanyi</label>
+<input
+  type="text"
+  id="advertiserName"
+  required
+  maxlength="120"
+  placeholder="Andika izina"
+>
+
+<label>Telephone cyangwa Email</label>
+<input
+  type="text"
+  id="advertiserContact"
+  required
+  maxlength="150"
+  placeholder="Andika telefone cyangwa email"
+>
+
+<label>Igihugu</label>
+<select id="advertiserCountry" required>
+  <option value="">Hitamo igihugu</option>
+  <option value="Rwanda">Rwanda</option>
+  <option value="International">Other Countries</option>
+</select>
+
+<label>Igihe cyo kwamamaza</label>
+<select id="advertiserDuration" required>
+  <option value="">Hitamo igihe</option>
+  <option value="1">Umunsi 1</option>
+  <option value="7">Iminsi 7</option>
+  <option value="30">Iminsi 30</option>
+</select>
+
+<label>Ubutumwa bw'itangazo</label>
+<textarea
+  id="advertiserMessage"
+  rows="4"
+  maxlength="2000"
+  placeholder="Andika ibisobanuro by'itangazo"
+  required
+></textarea>
+
+<button type="button" onclick="calculateAdPrice()">
+  BARA IGICIRO
+</button>
+
+<button type="submit">
+  ANDIKISHA UMUKIRIYA
+</button>
+
+<h3 id="adPrice" class="result">
+  Igiciro: Kitarabarwa
+</h3>
+
+<div id="registrationMessage" class="status pending">
+  Uburyo bwo kubika amakuru muri Database burategurwa.
 </div>
 
-  </div>  <div class="section">
-    <h2>📝 ADVERTISER REGISTRATION</h2><p>Andikisha umuntu cyangwa kompanyi ishaka kwamamaza kuri URUMURI AI.</p>
+  </form></div><!-- ADVERTISER RECORDS --><div class="section">  <h2>📋 ADVERTISER RECORDS</h2>  <p>Urutonde rw'abantu n'ibigo byasabye kwamamaza.</p>  <div class="table-wrap">
+    <table class="admin-table">  <thead>
+    <tr>
+      <th>Izina</th>
+      <th>Igihugu</th>
+      <th>Igihe</th>
+      <th>Igiciro</th>
+      <th>Status</th>
+    </tr>
+  </thead>
 
-<form id="advertiserForm">
+  <tbody id="advertiserRecords">
+    <tr>
+      <td colspan="5">
+        Amakuru azagaragara nyuma yo guhuza na D1 Database.
+      </td>
+    </tr>
+  </tbody>
 
-  <label>Izina ry'umukiriya cyangwa kompanyi</label>
-  <input type="text" id="advertiserName"
-    required placeholder="Andika izina">
+</table>
 
-  <label>Telephone cyangwa Email</label>
-  <input type="text" id="advertiserContact"
-    required placeholder="Andika telefone cyangwa email">
+  </div></div><!-- FINANCIAL REPORTS --><div class="section">  <h2>💰 FINANCIAL REPORTS</h2>  <p>Ahazajya hagaragara raporo z'amafaranga.</p>  <div class="cards"><div class="card">
+  <h3>🇷🇼 Rwanda Revenue</h3>
+  <div class="number" id="rwandaRevenue">-- RWF</div>
+</div>
 
-  <label>Igihugu</label>
-  <select id="advertiserCountry" required>
-    <option value="">Hitamo igihugu</option>
-    <option value="Rwanda">Rwanda</option>
-    <option value="International">Other Countries</option>
-  </select>
+<div class="card">
+  <h3>🌍 International Revenue</h3>
+  <div class="number" id="internationalRevenue">-- USD</div>
+</div>
 
-  <label>Igihe cyo kwamamaza</label>
-  <select id="advertiserDuration" required>
-    <option value="">Hitamo igihe</option>
-    <option value="1">Umunsi 1</option>
-    <option value="7">Iminsi 7</option>
-    <option value="30">Iminsi 30</option>
-  </select>
-
-  <label>Ubutumwa bw'itangazo</label>
-  <textarea id="advertiserMessage"
-    rows="4"
-    placeholder="Andika ibisobanuro by'itangazo"
-    required></textarea>
-
-  <button type="button" onclick="calculateAdPrice()">
-    BARA IGICIRO
-  </button>
-
-  <button type="submit">
-    ANDIKISHA UMUKIRIYA
-  </button>
-
-  <h3 id="adPrice" class="result">
-    Igiciro: Kitarabarwa
-  </h3>
-
-  <p id="registrationMessage" class="result"></p>
-
-</form>
-
-  </div>  <div class="section">
-    <h2>💰 Financial Reports</h2>
-    <p>Ahazajya hagaragara raporo z'amafaranga.</p>
-    <button type="button">Reba Raporo</button>
-    <div class="notice">
-      Financial reports zitegereje guhuza na D1 Database.
-    </div>
-  </div></div><footer>
+  </div>  <button type="button" onclick="loadReports()">
+    REBA RAPORO
+  </button>  <div class="notice" id="reportMessage">
+    Financial reports zitegereje guhuza na D1 Database.
+  </div></div></div><footer>
   © 2026 URUMURI AI ADMIN
   <br>
   All Rights Reserved.
 </footer><script>
+
+// =================================
+// URUMURI AI ADMIN
+// DATABASE CONNECTION - NEXT STEP
+// =================================
+
+// Worker URL yacu isanzwe.
+// API endpoints za Admin zizashyirwamo tumaze
+// kuvugurura Cloudflare Worker.
+
+const WORKER_URL =
+"https://black-bread-af3e.iryoyavuzejeandamascene.workers.dev";
+
+// PRICING SYSTEM
+
+function getAdPrice(country, days) {
+
+  const prices = {
+    Rwanda: {
+      1: 500,
+      7: 3000,
+      30: 12000
+    },
+
+    International: {
+      1: 5,
+      7: 30,
+      30: 120
+    }
+  };
+
+  if (!prices[country] || !prices[country][days]) {
+    return null;
+  }
+
+  return prices[country][days];
+}
+
+// CALCULATE AD PRICE
 
 function calculateAdPrice() {
 
@@ -352,38 +473,28 @@ function calculateAdPrice() {
   const days =
     Number(document.getElementById("advertiserDuration").value);
 
-  const prices = {
-    Rwanda: {
-      1: 500,
-      7: 3000,
-      30: 12000
-    },
-    International: {
-      1: 5,
-      7: 30,
-      30: 120
-    }
-  };
+  const price = getAdPrice(country, days);
 
-  if (!country || !days) {
+  if (price === null) {
+
     alert("Hitamo igihugu n'igihe cyo kwamamaza.");
+
     return;
   }
 
-  const price = prices[country][days];
-
   document.getElementById("adPrice").textContent =
     country === "Rwanda"
-      ? "Igiciro: " + price + " RWF"
+      ? "Igiciro: " + price.toLocaleString() + " RWF"
       : "Igiciro: $" + price + " USD";
+
 }
+
+// ADVERTISER REGISTRATION
 
 document.getElementById("advertiserForm")
 .addEventListener("submit", function(event) {
 
   event.preventDefault();
-
-  calculateAdPrice();
 
   const name =
     document.getElementById("advertiserName").value.trim();
@@ -395,20 +506,60 @@ document.getElementById("advertiserForm")
     document.getElementById("advertiserCountry").value;
 
   const duration =
-    document.getElementById("advertiserDuration").value;
+    Number(document.getElementById("advertiserDuration").value);
 
   const message =
     document.getElementById("advertiserMessage").value.trim();
+
+  const price = getAdPrice(country, duration);
 
   if (!name || !contact || !country || !duration || !message) {
     return;
   }
 
+  if (price === null) {
+    alert("Hitamo neza igihe n'igihugu.");
+    return;
+  }
+
+  document.getElementById("registrationMessage").className =
+    "status pending";
+
   document.getElementById("registrationMessage").textContent =
-    "Amakuru yakiriwe kuri iyi page. Guhuza na D1 Database biracyategerejwe.";
+    "Ifishi yakiriwe kuri Admin. Kubika amakuru muri D1 Database bizakorwa nyuma yo kuvugurura Worker.";
 
 });
 
+// CATEGORY MANAGEMENT
+
+function showCategory(category) {
+
+  alert(
+    category +
+    ": Guhuza iki gice na D1 Database bizakorwa mu ntambwe ikurikira."
+  );
+
+}
+
+// FINANCIAL REPORTS
+
+function loadReports() {
+
+  document.getElementById("reportMessage").textContent =
+    "Financial Reports zitegereje API ya Admin muri Cloudflare Worker.";
+
+}
+
+// DATABASE STATUS
+
+function setDatabaseStatus() {
+
+  document.getElementById("systemStatus").textContent =
+    "Worker URL yashyizweho. Admin API na D1 Database biracyategurwa.";
+
+}
+
+setDatabaseStatus();
+
 </script></body>
-  </html>
-                   
+                                     </html>
