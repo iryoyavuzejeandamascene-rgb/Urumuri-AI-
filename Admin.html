@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="rw">
 <head>
@@ -915,27 +916,3 @@ function requestWithdrawal() {
     document.getElementById("withdrawReason").value.trim();
 
   const message =
-    document.getElementById("withdrawMessage");
-
-  if (!method || !name || !account || !amount || !reason) {
-
-    message.className = "status error";
-    message.textContent =
-      "Uzuza amakuru yose asabwa mbere yo gusaba kubikuza.";
-
-    return;
-  }
-
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-
-    message.className = "status error";
-    message.textContent =
-      "Amafaranga wanditse si yo.";
-
-    return;
-  }
-
-  message.className = "status pending";
-
-  message.textContent =
-    "Amakuru yateguwe. Ntabwo icyifuzo cyoherejwe cyangwa ngo amafaranga abikuzwe. Withdrawal API igomba 
