@@ -916,3 +916,69 @@ function requestWithdrawal() {
     document.getElementById("withdrawReason").value.trim();
 
   const message =
+    "Amakuru yateguwe. Ntabwo icyifuzo cyoherejwe cyangwa ngo amafaranga abikuzwe. Withdrawal API igomba guhuza na Cloudflare Worker mbere yo kohereza icyifuzo.";
+
+}
+
+// =================================
+// WITHDRAWAL AUTHORIZATION
+// =================================
+
+function checkAuthorizationSetup() {
+
+  const role =
+    document.getElementById("withdrawRole").value;
+
+  const name =
+    document.getElementById("authorizedName").value.trim();
+
+  const adminPassword =
+    document.getElementById("adminPassword").value;
+
+  const withdrawPassword =
+    document.getElementById("withdrawPassword").value;
+
+  const output =
+    document.getElementById("authorizationMessage");
+
+  if (!role || !name || !adminPassword || !withdrawPassword) {
+
+    output.className = "status error";
+
+    output.textContent =
+      "Uzuza amakuru yose asabwa.";
+
+    return;
+  }
+
+  output.className = "status pending";
+
+  output.textContent =
+    "Amakuru yakiriwe kuri browser. Igenzura nyaryo ry'uburenganzira riracyategereje guhuza na Cloudflare Worker.";
+
+}
+
+// =================================
+// INITIAL ADMIN STATUS
+// =================================
+
+document.addEventListener("DOMContentLoaded", function() {
+
+  const status =
+    document.getElementById("systemStatus");
+
+  status.className = "status pending";
+
+  status.textContent =
+    "URUMURI AI ADMIN irafunguye. Admin API iracyategurwa.";
+
+});
+
+// =================================
+// END OF URUMURI AI ADMIN
+// =================================
+
+</script>
+
+</body>
+</html>
