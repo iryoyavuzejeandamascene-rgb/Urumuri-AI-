@@ -1,1 +1,1020 @@
 
+ // =====================================================
+ // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
+ // VERSION 3.0 - COMPLETE MASTER EDITION
+ // AI + ADMIN + D1 + ADVERTISING + BONOMA
+ // SPONSORS + TREASURY + WITHDRAWALS + AUDIT LOGS
+ // =====================================================
+
+const APP_VERSION = "3.0";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin":
+    "https://iryoyavuzejeandamascene-rgb.github.io",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, X-Admin-Password",
+  "Content-Type": "application/json; charset=utf-8"
+};
+
+// =====================================================
+// BASIC HELPERS
+// =====================================================
+
+function reply(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: corsHeaders
+  });
+}
+
+function errorResponse(message, status = 400) {
+  return reply({
+    success: false,
+    error: message
+  }, status);
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function cleanText(value, max = 500) {
+  return String(value ?? "")
+    .trim()
+    .slice(0, max);
+}
+
+function toNumber(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function todayDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function makeId(prefix = "UR") {
+  return prefix + "-" +
+    Date.now().toString(36).toUpperCase() + "-" +
+    crypto.randomUUID().slice(0, 8).toUpperCase();
+}
+
+function getDatabase(env) {
+  return env.URUMURI_DB || env.DB || null;
+}
+
+// =====================================================
+// DATABASE INITIALIZATION
+// =====================================================
+
+let databaseInitPromise = null;
+
+async function initializeDatabase(db) {
+  const statements = [
+
+    `CREATE TABLE IF NOT EXISTS usage_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS daily_stats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      stat_date TEXT UNIQUE,
+      total_requests INTEGER DEFAULT 0
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS advertisers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT UNIQUE,
+      name TEXT,
+      business_name TEXT,
+      phone TEXT,
+      email TEXT,
+      country TEXT,
+      advert_type TEXT,
+      amount REAL DEFAULT 0,
+      currency TEXT DEFAULT 'RWF',
+      duration_days INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'PENDING',
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS bonoma_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT UNIQUE,
+      name TEXT,
+      phone TEXT,
+      email TEXT,
+      amount REAL DEFAULT 200,
+      currency TEXT DEFAULT 'RWF',
+      status TEXT DEFAULT 'PENDING',
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS sponsors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT UNIQUE,
+      name TEXT,
+      organization TEXT,
+      phone TEXT,
+      email TEXT,
+      amount REAL DEFAULT 0,
+      currency TEXT DEFAULT 'RWF',
+      message TEXT,
+      status TEXT DEFAULT 'PENDING',
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS treasury_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT UNIQUE,
+      transaction_type TEXT,
+      source TEXT,
+      description TEXT,
+      amount REAL DEFAULT 0,
+      currency TEXT DEFAULT 'RWF',
+      status TEXT DEFAULT 'CONFIRMED',
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS withdrawal_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT UNIQUE,
+      name TEXT,
+      phone TEXT,
+      payment_method TEXT,
+      account_number TEXT,
+      amount REAL DEFAULT 0,
+      currency TEXT DEFAULT 'RWF',
+      status TEXT DEFAULT 'PENDING',
+      approved_by TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT
+    )`,
+
+    `CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action TEXT,
+      details TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`
+  ];
+
+  for (const sql of statements) {
+    await db.prepare(sql).run();
+  }
+
+  // SAFE DATABASE MIGRATIONS
+
+  const migrations = [
+    "ALTER TABLE treasury_transactions ADD COLUMN reference TEXT",
+    "ALTER TABLE treasury_transactions ADD COLUMN transaction_type TEXT",
+    "ALTER TABLE treasury_transactions ADD COLUMN source TEXT",
+    "ALTER TABLE treasury_transactions ADD COLUMN description TEXT",
+    "ALTER TABLE treasury_transactions ADD COLUMN amount REAL DEFAULT 0",
+    "ALTER TABLE treasury_transactions ADD COLUMN currency TEXT DEFAULT 'RWF'",
+    "ALTER TABLE treasury_transactions ADD COLUMN status TEXT DEFAULT 'CONFIRMED'",
+    "ALTER TABLE treasury_transactions ADD COLUMN created_at TEXT"
+  ];
+
+  for (const sql of migrations) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Column already exists.
+    }
+  }
+
+  try {
+    await db.prepare(
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_treasury_reference
+       ON treasury_transactions(reference)`
+    ).run();
+  } catch {
+    // Do not modify existing legacy records.
+  }
+
+  return true;
+}
+
+async function ensureDatabaseReady(env) {
+  const db = getDatabase(env);
+
+  if (!db) {
+    throw new Error(
+      "D1 binding URUMURI_DB ntiboneka."
+    );
+  }
+
+  if (!databaseInitPromise) {
+    databaseInitPromise =
+      initializeDatabase(db).catch(error => {
+        databaseInitPromise = null;
+        throw error;
+      });
+  }
+
+  await databaseInitPromise;
+
+  return db;
+}
+
+// =====================================================
+// ADMIN SECURITY
+// =====================================================
+
+function isAdmin(request, body, env) {
+  const password = env.ADMIN_PASSWORD;
+
+  if (!password) return false;
+
+  const headerPassword =
+    request.headers.get("X-Admin-Password") || "";
+
+  const bodyPassword =
+    typeof body?.password === "string"
+      ? body.password
+      : "";
+
+  return headerPassword === password ||
+    bodyPassword === password;
+}
+
+function requireAdmin(request, body, env) {
+  if (!isAdmin(request, body, env)) {
+    return errorResponse(
+      "Admin ntiyemerewe. Reba ijambo ry'ibanga.",
+      401
+    );
+  }
+
+  return null;
+}
+
+// =====================================================
+// AUDIT LOG FOUNDATION
+// =====================================================
+
+async function writeAudit(db, action, details = "") {
+  await db.prepare(
+    `INSERT INTO audit_logs (action, details)
+     VALUES (?, ?)`
+  ).bind(
+    cleanText(action, 150),
+    cleanText(details, 2000)
+  ).run();
+}
+// =====================================================
+// PART 2/4 - AI + ADVERTISING + BONOMA
+// =====================================================
+
+async function handleAI(body, env) {
+  const question = cleanText(
+    body.question || body.message || body.prompt,
+    4000
+  );
+
+  const category = cleanText(body.category || "Rusange", 40);
+
+  if (!question) {
+    return reply({ success: false, error: "Andika ikibazo." }, 400);
+  }
+
+  const allowed = ["Education", "Ubucuruzi", "Ubuvuzi", "Rusange"];
+  const safeCategory = allowed.includes(category) ? category : "Rusange";
+
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return reply({ success: false, error: "AI API key ntiboneka." }, 500);
+  }
+
+  const url =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    GEMINI_MODEL +
+    ":generateContent";
+
+  const aiResponse = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify({
+      contents: [{
+        role: "user",
+        parts: [{ text: question }]
+      }]
+    })
+  });
+
+  const aiData = await aiResponse.json();
+
+  if (!aiResponse.ok) {
+    return reply({
+      success: false,
+      error: "Gemini yanze gusubiza.",
+      details: aiData.error?.message || "AI request failed"
+    }, 502);
+  }
+
+  const answer =
+    aiData.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("") || "Nta gisubizo nabonye.";
+
+  try {
+    const db = getDatabase(env);
+
+    await db.prepare(`
+      INSERT INTO usage_logs (category)
+      VALUES (?)
+    `).bind(safeCategory).run();
+
+    await db.prepare(`
+      INSERT INTO daily_stats (stat_date, total_requests)
+      VALUES (?, 1)
+      ON CONFLICT(stat_date)
+      DO UPDATE SET total_requests = total_requests + 1
+    `).bind(todayDate()).run();
+  } catch (error) {
+    console.error("D1 logging error:", error);
+  }
+
+  return reply({
+    success: true,
+    answer,
+    reply: answer,
+    response: answer,
+    text: answer,
+    category: safeCategory,
+    version: APP_VERSION
+  });
+}
+
+function advertisingPrice(country, days) {
+  const duration = Number(days);
+
+  if (![1, 7, 30].includes(duration)) {
+    return null;
+  }
+
+  const international = String(country || "")
+    .toLowerCase() === "international";
+
+  const prices = international
+    ? { 1: 5, 7: 30, 30: 120 }
+    : { 1: 500, 7: 3000, 30: 12000 };
+
+  return {
+    amount: prices[duration],
+    currency: international ? "USD" : "RWF",
+    days: duration
+  };
+}
+
+async function registerAdvertiser(body, env) {
+  const db = getDatabase(env);
+
+  const name = cleanText(body.name, 150);
+  const phone = cleanText(body.phone, 40);
+  const email = cleanText(body.email, 150);
+  const business = cleanText(body.business, 200);
+  const country = cleanText(body.country || "Rwanda", 60);
+  const days = Number(body.days || 1);
+
+  if (!name || !phone || !business) {
+    return reply({
+      success: false,
+      error: "Amazina, telefone n'ubucuruzi birakenewe."
+    }, 400);
+  }
+
+  const price = advertisingPrice(country, days);
+  if (!price) {
+    return reply({
+      success: false,
+      error: "Igihe cy'itangazo kigomba kuba 1, 7 cyangwa 30."
+    }, 400);
+  }
+
+  const reference = makeId("AD");
+
+  await db.prepare(`
+    INSERT INTO advertisers
+    (reference, name, phone, email, business, country,
+     days, amount, currency, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', CURRENT_TIMESTAMP)
+  `).bind(
+    reference, name, phone, email, business,
+    country, price.days, price.amount, price.currency
+  ).run();
+
+  return reply({
+    success: true,
+    message: "Ubusabe bw'itangazo bwakiriwe.",
+    reference,
+    amount: price.amount,
+    currency: price.currency,
+    status: "PENDING"
+  });
+}
+
+async function registerBonoma(body, env) {
+  const db = getDatabase(env);
+
+  const name = cleanText(body.name, 150);
+  const phone = cleanText(body.phone, 40);
+  const email = cleanText(body.email, 150);
+
+  if (!name || !phone) {
+    return reply({
+      success: false,
+      error: "Amazina na telefone birakenewe."
+    }, 400);
+  }
+
+  const reference = makeId("BONOMA");
+
+  await db.prepare(`
+    INSERT INTO bonoma_requests
+    (reference, name, phone, email, amount, currency,
+     status, created_at)
+    VALUES (?, ?, ?, ?, 200, 'RWF', 'PENDING', CURRENT_TIMESTAMP)
+  `).bind(reference, name, phone, email).run();
+
+  return reply({
+    success: true,
+    message: "Ubusabe bwa BONOMA bwakiriwe.",
+    reference,
+    amount: 200,
+    currency: "RWF",
+    status: "PENDING"
+  });
+}// =====================================================
+// PART 3/4 - SPONSORS + TREASURY + ADMIN REPORTS
+// =====================================================
+
+async function registerSponsor(body, env) {
+  const db = getDatabase(env);
+
+  const name = cleanText(body.name, 150);
+  const phone = cleanText(body.phone, 40);
+  const email = cleanText(body.email, 150);
+  const amount = toNumber(body.amount);
+  const currency = cleanText(body.currency || "RWF", 10).toUpperCase();
+
+  if (!name || !phone || amount <= 0) {
+    return reply({
+      success: false,
+      error: "Amazina, telefone n'amafaranga birakenewe."
+    }, 400);
+  }
+
+  if (!["RWF", "USD"].includes(currency)) {
+    return reply({ success: false, error: "Currency ntiyemewe." }, 400);
+  }
+
+  const reference = makeId("SPONSOR");
+
+  await db.prepare(`
+    INSERT INTO sponsors
+    (reference, name, phone, email, amount, currency,
+     status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'PENDING', CURRENT_TIMESTAMP)
+  `).bind(reference, name, phone, email, amount, currency).run();
+
+  return reply({
+    success: true,
+    message: "Ubusabe bw'umuterankunga bwakiriwe.",
+    reference,
+    amount,
+    currency,
+    status: "PENDING"
+  });
+}
+
+async function getAdminSummary(env) {
+  const db = getDatabase(env);
+
+  const totalQuestions = await db.prepare(`
+    SELECT COUNT(*) AS total FROM usage_logs
+  `).first();
+
+  const categories = await db.prepare(`
+    SELECT category, COUNT(*) AS total
+    FROM usage_logs
+    GROUP BY category
+  `).all();
+
+  const advertising = await db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN status='PAID' THEN amount ELSE 0 END),0) AS paid,
+      COUNT(*) AS total
+    FROM advertisers
+  `).first();
+
+  const bonoma = await db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN status='PAID' THEN amount ELSE 0 END),0) AS paid,
+      COUNT(*) AS total
+    FROM bonoma_requests
+  `).first();
+
+  const sponsors = await db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN status='PAID' THEN amount ELSE 0 END),0) AS paid,
+      COUNT(*) AS total
+    FROM sponsors
+  `).first();
+
+  const treasury = await db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN type='INCOME' THEN amount ELSE 0 END),0) AS income,
+      COALESCE(SUM(CASE WHEN type='EXPENSE' THEN amount ELSE 0 END),0) AS expenses
+    FROM treasury_transactions
+    WHERE currency='RWF'
+  `).first();
+
+  const withdrawals = await db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN status='PENDING' THEN amount ELSE 0 END),0) AS pending,
+      COALESCE(SUM(CASE WHEN status='APPROVED' THEN amount ELSE 0 END),0) AS approved
+    FROM withdrawal_requests
+    WHERE currency='RWF'
+  `).first();
+
+  const income = Number(treasury?.income || 0);
+  const expenses = Number(treasury?.expenses || 0);
+  const pending = Number(withdrawals?.pending || 0);
+  const approved = Number(withdrawals?.approved || 0);
+
+  return reply({
+    success: true,
+    version: APP_VERSION,
+    totalQuestions: Number(totalQuestions?.total || 0),
+    categories: categories.results || [],
+    advertising,
+    bonoma,
+    sponsors,
+    totalRevenue: income,
+    totalWithdrawn: expenses,
+    pendingWithdrawals: pending,
+    availableBalance: income - expenses - approved
+  });
+}
+
+async function getTreasury(env) {
+  const db = getDatabase(env);
+
+  const transactions = await db.prepare(`
+    SELECT *
+    FROM treasury_transactions
+    ORDER BY created_at DESC
+    LIMIT 100
+  `).all();
+
+  const withdrawals = await db.prepare(`
+    SELECT *
+    FROM withdrawal_requests
+    ORDER BY created_at DESC
+    LIMIT 100
+  `).all();
+
+  return reply({
+    success: true,
+    transactions: transactions.results || [],
+    withdrawals: withdrawals.results || []
+  });
+}
+
+async function getAuditLogs(env) {
+  const db = getDatabase(env);
+
+  const logs = await db.prepare(`
+    SELECT *
+    FROM audit_logs
+    ORDER BY created_at DESC
+    LIMIT 100
+  `).all();
+
+  return reply({
+    success: true,
+    logs: logs.results || []
+  });
+}
+
+async function getAdminRecords(table, env) {
+  const allowedTables = {
+    advertisers: "advertisers",
+    bonoma: "bonoma_requests",
+    sponsors: "sponsors",
+    withdrawals: "withdrawal_requests"
+  };
+
+  const safeTable = allowedTables[table];
+  if (!safeTable) {
+    return reply({ success: false, error: "Table ntiyemewe." }, 400);
+  }
+
+  const db = getDatabase(env);
+  const result = await db.prepare(
+    `SELECT * FROM ${safeTable} ORDER BY created_at DESC LIMIT 100`
+  ).all();
+
+  return reply({
+    success: true,
+    records: result.results || []
+  });
+}
+
+async function markPaymentPaid(body, env) {
+  const db = getDatabase(env);
+
+  const type = cleanText(body.type, 30).toLowerCase();
+  const reference = cleanText(body.reference, 100);
+
+  if (!reference ||
+      !["advertising", "bonoma", "sponsor"].includes(type)) {
+    return reply({ success: false, error: "Payment details si zo." }, 400);
+  }
+
+  const table = {
+    advertising: "advertisers",
+    bonoma: "bonoma_requests",
+    sponsor: "sponsors"
+  }[type];
+
+  const record = await db.prepare(`
+    SELECT * FROM ${table} WHERE reference=?
+  `).bind(reference).first();
+
+  if (!record) {
+    return reply({ success: false, error: "Reference ntibonetse." }, 404);
+  }
+
+  if (record.status === "PAID") {
+    return reply({ success: false, error: "Iyi payment yamaze kwemezwa." }, 409);
+  }
+
+  const amount = toNumber(record.amount);
+  const currency = cleanText(record.currency, 10).toUpperCase();
+
+  if (amount <= 0 || !["RWF", "USD"].includes(currency)) {
+    return reply({ success: false, error: "Amafaranga cyangwa currency si byo." }, 400);
+  }
+
+  const paymentReference = cleanText(body.paymentReference || reference, 100);
+
+  await db.batch([
+    db.prepare(`
+      UPDATE ${table}
+      SET status='PAID'
+      WHERE reference=? AND status='PENDING'
+    `).bind(reference),
+
+    db.prepare(`
+      INSERT INTO treasury_transactions
+      (reference, source, type, amount, currency, description, created_at)
+      SELECT ?, ?, 'INCOME', ?, ?, ?, CURRENT_TIMESTAMP
+      WHERE EXISTS (
+        SELECT 1 FROM ${table}
+        WHERE reference=? AND status='PAID'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM treasury_transactions WHERE reference=?
+      )
+    `).bind(
+      paymentReference, type, amount, currency,
+      "Payment verified by admin: " + reference,
+      reference, paymentReference
+    ),
+
+    db.prepare(`
+      INSERT INTO audit_logs
+      (action, details, created_at)
+      VALUES ('PAYMENT_MARKED_PAID', ?, CURRENT_TIMESTAMP)
+    `).bind(type + " / " + reference)
+  ]);
+
+  return reply({
+    success: true,
+    message: "Payment yashyizwe muri PAID. Banza wemeze ko amafaranga yageze kuri konti.",
+    reference,
+    amount,
+    currency
+  });
+}// =====================================================
+// PART 4/4 - WITHDRAWALS + ROUTER
+// =====================================================
+
+async function requestWithdrawal(body, env) {
+  const db = getDatabase(env);
+
+  const name = cleanText(body.name, 150);
+  const phone = cleanText(body.phone, 50);
+  const method = cleanText(body.method, 30).toUpperCase();
+  const account = cleanText(body.account, 150);
+  const amount = toNumber(body.amount);
+  const currency = cleanText(body.currency || "RWF", 10).toUpperCase();
+
+  if (!name || !phone || !account || amount <= 0) {
+    return reply({
+      success: false,
+      error: "Amakuru yose y'ubwishyu arakenewe."
+    }, 400);
+  }
+
+  if (!["MTN", "AIRTEL", "BANK"].includes(method)) {
+    return reply({ success: false, error: "Uburyo bwo kubikuza ntibwemewe." }, 400);
+  }
+
+  if (!["RWF", "USD"].includes(currency)) {
+    return reply({ success: false, error: "Currency ntiyemewe." }, 400);
+  }
+
+  const reference = makeId("WD");
+
+  await db.prepare(`
+    INSERT INTO withdrawal_requests
+    (reference, name, phone, method, account, amount,
+     currency, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', CURRENT_TIMESTAMP)
+  `).bind(
+    reference, name, phone, method, account, amount, currency
+  ).run();
+
+  await writeAudit(env, "WITHDRAWAL_REQUESTED", reference);
+
+  return reply({
+    success: true,
+    message: "Ubusabe bwo kubikuza bwakiriwe. Buracyategereje kwemezwa.",
+    reference,
+    status: "PENDING"
+  });
+}
+
+async function updateWithdrawal(body, env) {
+  const db = getDatabase(env);
+
+  const reference = cleanText(body.reference, 100);
+  const action = cleanText(body.action, 30).toUpperCase();
+
+  if (!reference || !["APPROVE", "REJECT", "PAID"].includes(action)) {
+    return reply({ success: false, error: "Amakuru si yo." }, 400);
+  }
+
+  const record = await db.prepare(`
+    SELECT * FROM withdrawal_requests WHERE reference=?
+  `).bind(reference).first();
+
+  if (!record) {
+    return reply({ success: false, error: "Withdrawal ntibonetse." }, 404);
+  }
+
+  if (action === "APPROVE") {
+    if (record.status !== "PENDING") {
+      return reply({ success: false, error: "Ubusabe ntiburi PENDING." }, 409);
+    }
+
+    if (record.currency === "RWF") {
+      const balance = await db.prepare(`
+        SELECT
+          COALESCE(SUM(CASE WHEN type='INCOME' THEN amount ELSE 0 END),0)
+          -
+          COALESCE(SUM(CASE WHEN type='EXPENSE' THEN amount ELSE 0 END),0)
+          AS balance
+        FROM treasury_transactions
+        WHERE currency='RWF'
+      `).first();
+
+      const reserved = await db.prepare(`
+        SELECT COALESCE(SUM(amount),0) AS total
+        FROM withdrawal_requests
+        WHERE currency='RWF' AND status='APPROVED'
+      `).first();
+
+      const available =
+        Number(balance?.balance || 0) - Number(reserved?.total || 0);
+
+      if (toNumber(record.amount) > available) {
+        return reply({
+          success: false,
+          error: "Amafaranga ahari ntahagije."
+        }, 400);
+      }
+    }
+
+    await db.prepare(`
+      UPDATE withdrawal_requests
+      SET status='APPROVED'
+      WHERE reference=? AND status='PENDING'
+    `).bind(reference).run();
+
+    await writeAudit(env, "WITHDRAWAL_APPROVED", reference);
+
+    return reply({
+      success: true,
+      message: "Withdrawal yemejwe. Tegereza ko yishyurwa."
+    });
+  }
+
+  if (action === "REJECT") {
+    if (record.status !== "PENDING") {
+      return reply({ success: false, error: "Ubusabe ntiburi PENDING." }, 409);
+    }
+
+    await db.prepare(`
+      UPDATE withdrawal_requests
+      SET status='REJECTED'
+      WHERE reference=? AND status='PENDING'
+    `).bind(reference).run();
+
+    await writeAudit(env, "WITHDRAWAL_REJECTED", reference);
+
+    return reply({ success: true, message: "Withdrawal yanze." });
+  }
+
+  if (action === "PAID") {
+    if (record.status !== "APPROVED") {
+      return reply({
+        success: false,
+        error: "Banza wemeze withdrawal mbere yo kuyishyira muri PAID."
+      }, 409);
+    }
+
+    await db.batch([
+      db.prepare(`
+        UPDATE withdrawal_requests
+        SET status='PAID'
+        WHERE reference=? AND status='APPROVED'
+      `).bind(reference),
+
+      db.prepare(`
+        INSERT INTO treasury_transactions
+        (reference, source, type, amount, currency, description, created_at)
+        SELECT ?, 'WITHDRAWAL', 'EXPENSE', ?, ?, ?, CURRENT_TIMESTAMP
+        WHERE EXISTS (
+          SELECT 1 FROM withdrawal_requests
+          WHERE reference=? AND status='PAID'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM treasury_transactions WHERE reference=?
+        )
+      `).bind(
+        "PAY-" + reference,
+        toNumber(record.amount),
+        record.currency,
+        "Withdrawal paid: " + reference,
+        reference,
+        "PAY-" + reference
+      )
+    ]);
+
+    await writeAudit(env, "WITHDRAWAL_PAID", reference);
+
+    return reply({
+      success: true,
+      message: "Withdrawal yashyizwe muri PAID."
+    });
+  }
+
+  return reply({ success: false, error: "Action ntiyemewe." }, 400);
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      const method = request.method.toUpperCase();
+
+      if (method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: corsHeaders
+        });
+      }
+
+      if (method === "GET" && path === "/") {
+        return reply({
+          success: true,
+          message: "Urumuri AI Worker irakora.",
+          version: APP_VERSION
+        });
+      }
+
+      if (method === "GET" && path === "/health") {
+        return reply({
+          success: true,
+          status: "OK",
+          version: APP_VERSION
+        });
+      }
+
+      if (method !== "POST") {
+        return reply({ success: false, error: "Koresha POST." }, 405);
+      }
+
+      const body = await readJson(request);
+      if (!body) {
+        return reply({ success: false, error: "JSON ntiyemewe." }, 400);
+      }
+
+      // Public routes
+      if (path === "/chat" || path === "/ask") {
+        await ensureDatabaseReady(env);
+        return await handleAI(body, env);
+      }
+
+      if (path === "/advertising" || path === "/advertisers") {
+        await ensureDatabaseReady(env);
+        return await registerAdvertiser(body, env);
+      }
+
+      if (path === "/bonoma") {
+        await ensureDatabaseReady(env);
+        return await registerBonoma(body, env);
+      }
+
+      if (path === "/sponsors") {
+        await ensureDatabaseReady(env);
+        return await registerSponsor(body, env);
+      }
+
+      // Public withdrawal request route: before admin authentication
+      if (path === "/withdrawals") {
+        await ensureDatabaseReady(env);
+        return await requestWithdrawal(body, env);
+      }
+
+      // Admin routes
+      if (!isAdmin(request, env, body)) {
+        return reply({
+          success: false,
+          error: "Admin authorization required."
+        }, 401);
+      }
+
+      await ensureDatabaseReady(env);
+
+      if (path === "/admin/summary") {
+        return await getAdminSummary(env);
+      }
+
+      if (path === "/admin/treasury") {
+        return await getTreasury(env);
+      }
+
+      if (path === "/admin/audit-logs") {
+        return await getAuditLogs(env);
+      }
+
+      if (path === "/admin/advertisers") {
+        return await getAdminRecords("advertisers", env);
+      }
+
+      if (path === "/admin/bonoma") {
+        return await getAdminRecords("bonoma", env);
+      }
+
+      if (path === "/admin/sponsors") {
+        return await getAdminRecords("sponsors", env);
+      }
+
+      if (path === "/admin/withdrawals") {
+        return await getAdminRecords("withdrawals", env);
+      }
+
+      if (path === "/admin/payment/verify") {
+        return await markPaymentPaid(body, env);
+      }
+
+      if (path === "/admin/withdrawal/update") {
+        return await updateWithdrawal(body, env);
+      }
+
+      return reply({
+        success: false,
+        error: "Route ntibonetse.",
+        path
+      }, 404);
+
+    } catch (error) {
+      console.error("Urumuri AI Worker error:", error);
+
+      return reply({
+        success: false,
+        error: "Habaye ikibazo kuri Worker.",
+        details: error?.message || "Unknown error",
+        version: APP_VERSION
+      }, 500);
+    }
+  }
+};
