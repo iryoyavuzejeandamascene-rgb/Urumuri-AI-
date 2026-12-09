@@ -1,0 +1,17 @@
+# ☀️ URUMURI AI
+# Cloudflare Worker Configuration
+
+name = "black-bread-af3e"
+main = "worker.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "urumuri-ai-db"
+database_id = "724cf9ed-4878-49f3-adf0-334bc7aa4a0f"
+
+[[d1_databases]]
+binding = "URUMURI_DB"
+database_name = "urumuri-ai-db"
+database_id = "724cf9ed-4878-49f3-adf0-334bc7aa4a0f"
