@@ -1048,11 +1048,22 @@ async function handleAIChat(request, env) {
   }
 
   try {
-    const answer = await askGemini(
-      env,
-      question,
-      category
-    );
+    
+const answer = await askGemini(
+  env,
+  question,
+  category
+);
+
+if (
+  typeof answer !== "string" ||
+  !answer.trim()
+) {
+  throw new Error(
+    "Gemini returned an empty or invalid answer."
+  );
+}
+    
 
     // Usage logging must not break a successful AI answer.
     try {
