@@ -868,6 +868,34 @@ function normalizeCategory(value) {
   return "Rusange";
 }
 
+// =====================================================
+// 8.5 LANGUAGE NORMALIZATION
+// =====================================================
+
+function normalizeLanguage(value) {
+  const language = cleanText(value, 30)
+    .toLowerCase();
+
+  const allowedLanguages = {
+    rw: "Kinyarwanda",
+    en: "English",
+    fr: "French",
+    sw: "Kiswahili",
+    ar: "Arabic",
+
+    kinyarwanda: "Kinyarwanda",
+    english: "English",
+    français: "French",
+    french: "French",
+    kiswahili: "Kiswahili",
+    swahili: "Kiswahili",
+    arabic: "Arabic",
+    العربية: "Arabic"
+  };
+
+  return allowedLanguages[language] || "Kinyarwanda";
+}
+
 
 // =====================================================
 // 9. RECORD USAGE
@@ -908,11 +936,11 @@ async function recordUsage(
 // 10. GEMINI AI CHAT
 // =====================================================
 
-
 async function askGemini(
   env,
   question,
-  category
+  category,
+  language
 ) {
   const apiKey = env.GEMINI_API_KEY;
 
@@ -929,9 +957,10 @@ async function askGemini(
   }
 
   const safeCategory = normalizeCategory(category);
+  const safeLanguage = normalizeLanguage(language);
 
   const systemInstruction = `
-Uri Urumuri AI, umufasha uvuga Ikinyarwanda neza.
+Uri Urumuri AI, umufasha w'abantu.
 
 Intego yawe ni ugutanga ibisubizo by'ingirakamaro,
 bisobanutse, byubaka kandi byubahiriza umutekano.
@@ -943,9 +972,22 @@ Ibyiciro byawe ni:
 
 Icyiciro cy'ikibazo: ${safeCategory}
 
-Subiza mu Kinyarwanda keretse iyo usabwe urundi rurimi.
+URURIMI RUGOMBA GUKORESHWA:
+${safeLanguage}
+
+Amabwiriza y'ururimi:
+- Subiza mu rurimi rwatoranyijwe na nyir'ikibazo.
+- Ntuhindure ururimi keretse abigusabye.
+- Koresha imvugo isobanutse kandi yoroshye.
+- Mu Kiswahili, subiza mu Kiswahili.
+- Mu Gifaransa, subiza mu Gifaransa.
+- Mu Cyongereza, subiza mu Cyongereza.
+- Mu Kinyarwanda, subiza mu Kinyarwanda.
+- Mu Cyarabu, subiza mu Cyarabu.
+
 Mu bibazo by'ubuvuzi, tanga amakuru rusange kandi
 ugaragaze igihe umuntu agomba kugana inzobere.
+
 Ntuhimbe amakuru utazi.
 `;
 
@@ -1029,7 +1071,10 @@ Ntuhimbe amakuru utazi.
   }
 
   return answer;
-    }
+}
+
+    
+
 // =====================================================
 // 11. PUBLIC AI CHAT HANDLER
 // =====================================================
@@ -1055,6 +1100,10 @@ async function handleAIChat(request, env) {
     body.category
   );
 
+  const language = normalizeLanguage(
+    body.language
+  );
+
   if (!question) {
     return json({
       success: false,
@@ -1063,22 +1112,22 @@ async function handleAIChat(request, env) {
   }
 
   try {
-    
-const answer = await askGemini(
-  env,
-  question,
-  category
-);
 
-if (
-  typeof answer !== "string" ||
-  !answer.trim()
-) {
-  throw new Error(
-    "Gemini returned an empty or invalid answer."
-  );
-}
-    
+    const answer = await askGemini(
+      env,
+      question,
+      category,
+      language
+    );
+
+    if (
+      typeof answer !== "string" ||
+      !answer.trim()
+    ) {
+      throw new Error(
+        "Gemini returned an empty or invalid answer."
+      );
+    }
 
     // Usage logging must not break a successful AI answer.
     try {
@@ -1104,6 +1153,7 @@ if (
       response: answer,
       text: answer,
       category,
+      language,
       model: GEMINI_MODEL,
       appVersion: APP_VERSION
     });
@@ -1122,6 +1172,7 @@ if (
     }, 502);
   }
 }
+
 
 
 // =====================================================
