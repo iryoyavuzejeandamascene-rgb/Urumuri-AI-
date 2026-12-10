@@ -24,12 +24,17 @@ const corsHeaders = {
 // 1. GENERAL HELPERS
 // =====================================================
 
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: corsHeaders
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json; charset=utf-8"
+    }
   });
 }
+
 
 function makeReference(prefix = "ref") {
   return (
