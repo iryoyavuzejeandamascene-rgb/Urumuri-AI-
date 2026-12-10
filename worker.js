@@ -908,6 +908,7 @@ async function recordUsage(
 // 10. GEMINI AI CHAT
 // =====================================================
 
+
 async function askGemini(
   env,
   question,
@@ -978,24 +979,40 @@ Ntuhimbe amakuru utazi.
         }
       ],
       generationConfig: {
-        temperature: 0.7,
         maxOutputTokens: 2048
       }
     })
   });
 
-  const result = await response.json().catch(() => null);
+  const responseText = await response.text();
+
+  let result = null;
+
+  try {
+    result = responseText
+      ? JSON.parse(responseText)
+      : null;
+  } catch {
+    console.error(
+      "GEMINI INVALID JSON RESPONSE:",
+      response.status
+    );
+
+    throw new Error(
+      "Gemini returned an invalid response."
+    );
+  }
 
   if (!response.ok) {
     console.error(
       "GEMINI API ERROR:",
       response.status,
-      result
+      result?.error?.message || "Unknown API error."
     );
 
     throw new Error(
       result?.error?.message ||
-      "Gemini AI request failed."
+      `Gemini API failed with status ${response.status}.`
     );
   }
 
@@ -1012,9 +1029,7 @@ Ntuhimbe amakuru utazi.
   }
 
   return answer;
-}
-
-
+    }
 // =====================================================
 // 11. PUBLIC AI CHAT HANDLER
 // =====================================================
