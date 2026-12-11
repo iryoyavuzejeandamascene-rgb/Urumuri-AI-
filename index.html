@@ -59,13 +59,23 @@ select, input, textarea {
   max-width: 230px;
 }
 
+
 nav {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
   padding: 12px;
+  width: 94%;
+  max-width: 850px;
+  margin: auto;
 }
+
+nav button {
+  width: 100%;
+  min-height: 45px;
+  }
+  
 
 button {
   border: none;
@@ -110,19 +120,24 @@ h2, h3 {
   line-height: 1.6;
 }
 
+
 .categories {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 18px 0;
 }
-
+  
 .category {
   background: #132d55;
   color: white;
   border: 1px solid #d6a940;
   min-height: 75px;
+  padding: 10px 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
+  
 
 .category.active {
   background: #d6a940;
@@ -193,15 +208,24 @@ footer {
   font-size: 13px;
 }
 
+
+#startChat {
+  width: 100%;
+  margin-top: 5px;
+}
+
 @media (max-width: 480px) {
   .categories {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
   }
 
-  nav button {
-    flex: 1 1 40%;
+  .category {
+    font-size: 11px;
+    padding: 9px 3px;
   }
 }
+  
 </style>
 </head>
 
