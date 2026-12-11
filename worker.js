@@ -2657,7 +2657,83 @@ async function updateWithdrawal(
 
     await writeAudit(
       db,
-      "WITHDRAWAL_PAID",
+      "WITHDRAWAL_PAID",reference,
+      amount + " " + currency
+    );
+
+    return json({
+      success: true,
+      reference,
+      status: "PAID",
+      amount,
+      currency
+    });
+
+  } catch (error) {
+    console.error(
+      "UPDATE WITHDRAWAL ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Withdrawal update failed."
+    }, 500);
+  }
+}
+
+
+// =====================================================
+// 24. LIST WITHDRAWALS
+// =====================================================
+
+async function listWithdrawals(
+  request,
+  env
+) {
+  const authError = await requireAdmin(
+    request,
+    env
+  );
+
+  if (authError) {
+    return authError;
+  }
+
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      SELECT *
+      FROM withdrawal_requests
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+
+    return json({
+      success: true,
+      withdrawals: result.results || []
+    });
+
+  } catch (error) {
+    console.error(
+      "LIST WITHDRAWALS ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Could not load withdrawals."
+    }, 500);
+  }
+}
+
+
+// =====================================================
+// END OF PART 3 OF 4
+// =====================================================
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.3.3 - FINAL CORRECTED EDITION
