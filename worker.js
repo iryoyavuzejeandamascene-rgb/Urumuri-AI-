@@ -1601,7 +1601,7 @@ async function registerSponsor(
 
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
-// VERSION 3.3.3 - FINAL CORRECTED EDITION
+// VERSION 3.3.4
 // PART 3 OF 4
 // TREASURY + PAYMENT VERIFICATION + WITHDRAWALS
 // =====================================================
@@ -1695,32 +1695,47 @@ async function getTreasuryTotals(
     throw new Error("Invalid treasury currency.");
   }
 
-  const income = await db.prepare(`
-    SELECT COALESCE(SUM(amount), 0) AS total
-    FROM treasury_transactions
-    WHERE transaction_type = 'INCOME'
-      AND status = 'COMPLETED'
-      AND currency = ?
-  `).bind(safeCurrency).first();
+  const result = await db.prepare(`
+    SELECT
+      COALESCE((
+        SELECT SUM(amount)
+        FROM treasury_transactions
+        WHERE transaction_type = 'INCOME'
+          AND status = 'COMPLETED'
+          AND currency = ?
+      ), 0) AS total_income,
 
-  const expenses = await db.prepare(`
-    SELECT COALESCE(SUM(amount), 0) AS total
-    FROM treasury_transactions
-    WHERE transaction_type = 'EXPENSE'
-      AND status = 'COMPLETED'
-      AND currency = ?
-  `).bind(safeCurrency).first();
+      COALESCE((
+        SELECT SUM(amount)
+        FROM treasury_transactions
+        WHERE transaction_type = 'EXPENSE'
+          AND status = 'COMPLETED'
+          AND currency = ?
+      ), 0) AS total_expenses,
 
-  const reserved = await db.prepare(`
-    SELECT COALESCE(SUM(amount), 0) AS total
-    FROM withdrawal_requests
-    WHERE status = 'APPROVED'
-      AND currency = ?
-  `).bind(safeCurrency).first();
+      COALESCE((
+        SELECT SUM(amount)
+        FROM withdrawal_requests
+        WHERE status = 'APPROVED'
+          AND currency = ?
+      ), 0) AS reserved_amount
+  `).bind(
+    safeCurrency,
+    safeCurrency,
+    safeCurrency
+  ).first();
 
-  const totalIncome = Number(income?.total || 0);
-  const totalExpenses = Number(expenses?.total || 0);
-  const reservedAmount = Number(reserved?.total || 0);
+  const totalIncome = Number(
+    result?.total_income || 0
+  );
+
+  const totalExpenses = Number(
+    result?.total_expenses || 0
+  );
+
+  const reservedAmount = Number(
+    result?.reserved_amount || 0
+  );
 
   return {
     currency: safeCurrency,
@@ -1776,6 +1791,7 @@ async function getTreasurySummary(db) {
 
 // =====================================================
 // 21. VERIFY INCOME PAYMENT
+// Uses D1 batch for related database operations.
 // =====================================================
 
 async function verifyIncomePayment(
@@ -1791,8 +1807,6 @@ async function verifyIncomePayment(
     }, 400);
   }
 
-  // Correct authentication contract:
-  // null = authorized; Response = rejected.
   const authError = await requireAdmin(
     request,
     env,
@@ -1820,10 +1834,10 @@ async function verifyIncomePayment(
     1000
   );
 
-  if (
-    !PAYMENT_SOURCE_TABLES[sourceType] ||
-    !reference
-  ) {
+  const tableName =
+    PAYMENT_SOURCE_TABLES[sourceType];
+
+  if (!tableName || !reference) {
     return json({
       success: false,
       error: "Invalid payment source or reference."
@@ -1883,99 +1897,166 @@ async function verifyIncomePayment(
       }, 400);
     }
 
+    // Do not create another income record if a record
+    // for this source already exists.
+    const existing = await db.prepare(`
+      SELECT *
+      FROM treasury_transactions
+      WHERE source_type = ?
+        AND source_reference = ?
+        AND transaction_type = 'INCOME'
+      LIMIT 1
+    `).bind(
+      sourceType,
+      reference
+    ).first();
+
+    if (existing) {
+      const exactMatch =
+        existing.status === "COMPLETED" &&
+        Number(existing.amount) === amount &&
+        existing.currency === currency;
+
+      if (!exactMatch) {
+        return json({
+          success: false,
+          error:
+            "A Treasury income record already exists but does not match this payment. Manual review is required."
+        }, 409);
+      }
+    }
+
     const transactionReference =
       makeReference("TRX-");
+
+    const now = new Date().toISOString();
 
     const description =
       "Verified " + sourceType +
       " payment: " + reference;
 
-    // First create the income record only if this
-    // source has no previous income transaction.
-    const insertResult = await db.prepare(`
-      INSERT INTO treasury_transactions (
-        reference,
-        source_type,
-        source_reference,
-        transaction_type,
-        amount,
-        currency,
-        description,
-        status,
-        created_at
-      )
-      SELECT
-        ?, ?, ?, 'INCOME', ?, ?, ?,
-        'COMPLETED', ?
-      WHERE EXISTS (
-        SELECT 1
-        FROM "${PAYMENT_SOURCE_TABLES[sourceType]}"
-        WHERE reference = ?
-          AND status = 'PENDING'
-          AND payment_status = 'PENDING'
-      )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM treasury_transactions
-        WHERE source_type = ?
-          AND source_reference = ?
-          AND transaction_type = 'INCOME'
-      )
-    `).bind(
-      transactionReference,
-      sourceType,
-      reference,
-      amount,
-      currency,
-      description,
-      new Date().toISOString(),
-      reference,
-      sourceType,
-      reference
-    ).run();
-
-    // Mark the source paid only when an exact matching
-    // completed income record exists.
-    const updateResult = await db.prepare(`
-      UPDATE "${PAYMENT_SOURCE_TABLES[sourceType]}"
-      SET
-        status = 'PAID',
-        payment_status = 'PAID',
-        admin_note = ?,
-        updated_at = ?
-      WHERE reference = ?
-        AND status = 'PENDING'
-        AND payment_status = 'PENDING'
-        AND EXISTS (
+    // Batch:
+    // 1. Add income only if no matching source income exists.
+    // 2. Mark source PAID only if exact completed income exists.
+    //
+    // D1 batch groups these SQL statements in a transaction.
+    const statements = [
+      db.prepare(`
+        INSERT INTO treasury_transactions (
+          reference,
+          source_type,
+          source_reference,
+          transaction_type,
+          amount,
+          currency,
+          description,
+          status,
+          created_at
+        )
+        SELECT
+          ?, ?, ?, 'INCOME', ?, ?, ?,
+          'COMPLETED', ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM "${tableName}"
+          WHERE reference = ?
+            AND status = 'PENDING'
+            AND payment_status = 'PENDING'
+            AND amount = ?
+            AND currency = ?
+        )
+        AND NOT EXISTS (
           SELECT 1
           FROM treasury_transactions
           WHERE source_type = ?
             AND source_reference = ?
             AND transaction_type = 'INCOME'
-            AND status = 'COMPLETED'
-            AND amount = ?
-            AND currency = ?
         )
+      `).bind(
+        transactionReference,
+        sourceType,
+        reference,
+        amount,
+        currency,
+        description,
+        now,
+        reference,
+        amount,
+        currency,
+        sourceType,
+        reference
+      ),
+
+      db.prepare(`
+        UPDATE "${tableName}"
+        SET
+          status = 'PAID',
+          payment_status = 'PAID',
+          admin_note = ?,
+          updated_at = ?
+        WHERE reference = ?
+          AND status = 'PENDING'
+          AND payment_status = 'PENDING'
+          AND amount = ?
+          AND currency = ?
+          AND EXISTS (
+            SELECT 1
+            FROM treasury_transactions
+            WHERE source_type = ?
+              AND source_reference = ?
+              AND transaction_type = 'INCOME'
+              AND status = 'COMPLETED'
+              AND amount = ?
+              AND currency = ?
+          )
+      `).bind(
+        adminNote,
+        now,
+        reference,
+        amount,
+        currency,
+        sourceType,
+        reference,
+        amount,
+        currency
+      )
+    ];
+
+    await db.batch(statements);
+
+    // Verify the final state instead of assuming success.
+    const finalSource = await getByReference(
+      db,
+      sourceType,
+      reference
+    );
+
+    const finalIncome = await db.prepare(`
+      SELECT *
+      FROM treasury_transactions
+      WHERE source_type = ?
+        AND source_reference = ?
+        AND transaction_type = 'INCOME'
+        AND status = 'COMPLETED'
+        AND amount = ?
+        AND currency = ?
+      LIMIT 1
     `).bind(
-      adminNote,
-      new Date().toISOString(),
-      reference,
       sourceType,
       reference,
       amount,
       currency
-    ).run();
+    ).first();
 
-    const changed =
-      updateResult.meta?.changes || 0;
-
-    if (changed !== 1) {
+    if (
+      finalSource?.status !== "PAID" ||
+      finalSource?.payment_status !== "PAID" ||
+      !finalIncome
+    ) {
       return json({
         success: false,
         error:
-          "Payment could not be confirmed. Check the existing Treasury record before retrying.",
-        incomeInserted:
-          insertResult.meta?.changes || 0
+          "Payment was not fully confirmed. Check the source and Treasury records before retrying."
       }, 409);
     }
 
@@ -2127,6 +2208,9 @@ async function createWithdrawal(
 
     const reference = makeReference("WD-");
 
+    // This is an early check for a helpful message.
+    // The final authoritative balance check occurs
+    // atomically when the withdrawal is APPROVED.
     const balance = await getTreasuryTotals(
       db,
       currency
@@ -2268,6 +2352,7 @@ async function updateWithdrawal(
     }
 
     const amount = validAmount(withdrawal.amount);
+
     const currency = normalizeCurrency(
       withdrawal.currency
     );
@@ -2279,6 +2364,11 @@ async function updateWithdrawal(
       }, 400);
     }
 
+    // -------------------------------------------------
+    // APPROVE WITHDRAWAL
+    // Atomic balance check and status update.
+    // -------------------------------------------------
+
     if (newStatus === "APPROVED") {
       if (withdrawal.status !== "PENDING") {
         return json({
@@ -2287,21 +2377,11 @@ async function updateWithdrawal(
         }, 409);
       }
 
-      // Recheck balance at approval time.
-      const balance = await getTreasuryTotals(
-        db,
-        currency
-      );
+      const now = new Date().toISOString();
 
-      if (amount > balance.availableBalance) {
-        return json({
-          success: false,
-          error: "Insufficient available Treasury balance.",
-          availableBalance: balance.availableBalance,
-          currency
-        }, 400);
-      }
-
+      // This single UPDATE is the authoritative check.
+      // Two simultaneous approvals cannot both reserve
+      // the same available balance.
       const result = await db.prepare(`
         UPDATE withdrawal_requests
         SET
@@ -2310,17 +2390,77 @@ async function updateWithdrawal(
           updated_at = ?
         WHERE reference = ?
           AND status = 'PENDING'
+          AND amount > 0
+          AND currency = ?
+          AND amount <= (
+            COALESCE((
+              SELECT SUM(amount)
+              FROM treasury_transactions
+              WHERE transaction_type = 'INCOME'
+                AND status = 'COMPLETED'
+                AND currency = ?
+            ), 0)
+            -
+            COALESCE((
+              SELECT SUM(amount)
+              FROM treasury_transactions
+              WHERE transaction_type = 'EXPENSE'
+                AND status = 'COMPLETED'
+                AND currency = ?
+            ), 0)
+            -
+            COALESCE((
+              SELECT SUM(amount)
+              FROM withdrawal_requests
+              WHERE status = 'APPROVED'
+                AND currency = ?
+            ), 0)
+          )
       `).bind(
         adminNote,
-        new Date().toISOString(),
-        reference
+        now,
+        reference,
+        currency,
+        currency,
+        currency,
+        currency
       ).run();
 
       if ((result.meta?.changes || 0) !== 1) {
+        const latest = await db.prepare(`
+          SELECT status
+          FROM withdrawal_requests
+          WHERE reference = ?
+          LIMIT 1
+        `).bind(reference).first();
+
+        const balance = await getTreasuryTotals(
+          db,
+          currency
+        );
+
+        if (!latest) {
+          return json({
+            success: false,
+            error: "Withdrawal request not found."
+          }, 404);
+        }
+
+        if (latest.status !== "PENDING") {
+          return json({
+            success: false,
+            error:
+              "Withdrawal status changed. Refresh and retry.",
+            currentStatus: latest.status
+          }, 409);
+        }
+
         return json({
           success: false,
-          error: "Withdrawal status changed. Refresh and retry."
-        }, 409);
+          error: "Insufficient available Treasury balance.",
+          availableBalance: balance.availableBalance,
+          currency
+        }, 400);
       }
 
       await writeAudit(
@@ -2338,6 +2478,10 @@ async function updateWithdrawal(
         currency
       });
     }
+
+    // -------------------------------------------------
+    // REJECT WITHDRAWAL
+    // -------------------------------------------------
 
     if (newStatus === "REJECTED") {
       if (
@@ -2387,179 +2531,11 @@ async function updateWithdrawal(
 
     // -------------------------------------------------
     // MARK WITHDRAWAL AS PAID
-    // Insert expense first. Update withdrawal only
-    // when an exact matching expense exists.
+    // Insert expense and update status in one D1 batch.
     // -------------------------------------------------
 
     if (withdrawal.status !== "APPROVED") {
-      return json({
-        success: false,
-        error: "Only approved withdrawals can be marked paid."
-      }, 409);
-    }
-
-    const expenseReference = makeReference("EXP-");
-
-    const insertExpense = await db.prepare(`
-      INSERT INTO treasury_transactions (
-        reference,
-        source_type,
-        source_reference,
-        transaction_type,
-        amount,
-        currency,
-        description,
-        status,
-        created_at
-      )
-      SELECT
-        ?, 'WITHDRAWAL', ?, 'EXPENSE',
-        ?, ?, ?, 'COMPLETED', ?
-      WHERE EXISTS (
-        SELECT 1
-        FROM withdrawal_requests
-        WHERE reference = ?
-          AND status = 'APPROVED'
-          AND amount = ?
-          AND currency = ?
-      )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM treasury_transactions
-        WHERE source_type = 'WITHDRAWAL'
-          AND source_reference = ?
-          AND transaction_type = 'EXPENSE'
-      )
-    `).bind(
-      expenseReference,
-      reference,
-      amount,
-      currency,
-      "Paid withdrawal: " + reference,
-      new Date().toISOString(),
-      reference,
-      amount,
-      currency,
-      reference
-    ).run();
-
-    const updatePaid = await db.prepare(`
-      UPDATE withdrawal_requests
-      SET
-        status = 'PAID',
-        admin_note = ?,
-        updated_at = ?
-      WHERE reference = ?
-        AND status = 'APPROVED'
-        AND EXISTS (
-          SELECT 1
-          FROM treasury_transactions
-          WHERE source_type = 'WITHDRAWAL'
-            AND source_reference = ?
-            AND transaction_type = 'EXPENSE'
-            AND status = 'COMPLETED'
-            AND amount = ?
-            AND currency = ?
-        )
-    `).bind(
-      adminNote,
-      new Date().toISOString(),
-      reference,
-      reference,
-      amount,
-      currency
-    ).run();
-
-    if ((updatePaid.meta?.changes || 0) !== 1) {
-      return json({
-        success: false,
-        error:
-          "Withdrawal could not be marked paid. Check the existing Treasury expense record.",
-        expenseInserted:
-          insertExpense.meta?.changes || 0
-      }, 409);
-    }
-
-    await writeAudit(
-      db,
-      "WITHDRAWAL_PAID",
-      reference,
-      amount + " " + currency
-    );
-
-    return json({
-      success: true,
-      reference,
-      status: "PAID",
-      amount,
-      currency
-    });
-
-  } catch (error) {
-    console.error(
-      "UPDATE WITHDRAWAL ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Withdrawal update failed."
-    }, 500);
-  }
-}
-
-
-// =====================================================
-// 24. LIST WITHDRAWALS
-// =====================================================
-
-async function listWithdrawals(
-  request,
-  env
-) {
-  const authError = await requireAdmin(
-    request,
-    env
-  );
-
-  if (authError) {
-    return authError;
-  }
-
-  try {
-    const db = getDB(env);
-
-    await ensureDatabaseReady(db);
-
-    const result = await db.prepare(`
-      SELECT *
-      FROM withdrawal_requests
-      ORDER BY id DESC
-      LIMIT 200
-    `).all();
-
-    return json({
-      success: true,
-      withdrawals: result.results || []
-    });
-
-  } catch (error) {
-    console.error(
-      "LIST WITHDRAWALS ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Could not load withdrawals."
-    }, 500);
-  }
-}
-
-
-// =====================================================
-// END OF PART 3 OF 4
-// =========================
+     
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.3.3 - FINAL CORRECTED EDITION
