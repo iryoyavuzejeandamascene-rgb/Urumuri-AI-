@@ -1,121 +1,116 @@
 
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
-// VERSION 3.3.3 - FINAL CORRECTED EDITION
+// VERSION 3.4.0
 // PART 1 OF 4
-// HELPERS + DATABASE + ADMIN SECURITY + AUDIT
+// CORE + SECURITY + DATABASE
 // =====================================================
 
-const APP_VERSION = "3.3.3";
+const APP_VERSION = "3.4.0";
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const APP_ORIGIN =
   "https://iryoyavuzejeandamascene-rgb.github.io";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": APP_ORIGIN,
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Content-Type, Authorization, X-Admin-Password",
-  "Content-Type": "application/json; charset=utf-8"
-};
+const ALLOWED_ORIGIN = APP_ORIGIN;
 
 // =====================================================
-// 1. GENERAL HELPERS
+// 1. CORS
 // =====================================================
 
+function corsHeaders(origin) {
+  const allowedOrigin =
+    origin === ALLOWED_ORIGIN
+      ? origin
+      : ALLOWED_ORIGIN;
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json; charset=utf-8"
-    }
-  });
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Methods":
+      "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-Admin-Password",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
 }
 
+// =====================================================
+// 2. JSON RESPONSE
+// =====================================================
 
-function makeReference(prefix = "ref") {
-  return (
-    prefix +
-    Date.now().toString(36) +
-    crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+function json(data, status = 200, request = null) {
+  const origin = request
+    ? request.headers.get("Origin")
+    : ALLOWED_ORIGIN;
+
+  return new Response(
+    JSON.stringify(data),
+    {
+      status,
+      headers: {
+        ...corsHeaders(origin),
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    }
   );
 }
 
-function cleanText(value, max = 500) {
-  if (value === undefined || value === null) {
+// =====================================================
+// 3. TEXT CLEANING
+// =====================================================
+
+function cleanText(value, maxLength = 1000) {
+  if (value === null || value === undefined) {
     return "";
   }
 
-  return String(value).trim().slice(0, max);
+  return String(value)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .trim()
+    .slice(0, maxLength);
 }
 
-function validAmount(value) {
-  const amount = Number(value);
-
-  return Number.isFinite(amount) && amount > 0
-    ? amount
-    : 0;
-}
-
-function normalizeCurrency(value) {
-  const currency = cleanText(
-    value || "RWF",
-    5
-  ).toUpperCase();
-
-  if (!["RWF", "USD"].includes(currency)) {
-    return null;
-  }
-
-  return currency;
-}
-
-function todayDate() {
-  return new Date().toISOString().slice(0, 10);
-}
+// =====================================================
+// 4. REQUEST JSON
+// =====================================================
 
 async function readJson(request) {
   try {
-    const body = await request.json();
+    const contentType =
+      request.headers.get("Content-Type") || "";
+
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return null;
+    }
+
+    const text = await request.text();
+
+    if (!text || text.length > 100000) {
+      return null;
+    }
+
+    const data = JSON.parse(text);
 
     if (
-      !body ||
-      typeof body !== "object" ||
-      Array.isArray(body)
+      !data ||
+      typeof data !== "object" ||
+      Array.isArray(data)
     ) {
       return null;
     }
 
-    return body;
-  } catch {
+    return data;
+
+  } catch (error) {
+    console.error("JSON READ ERROR:", error.message);
     return null;
   }
 }
 
-function getAdminPassword(request, body) {
-  const headerPassword =
-    request.headers.get("X-Admin-Password");
-
-  const authorization =
-    request.headers.get("Authorization") || "";
-
-  const bearer = authorization.startsWith("Bearer ")
-    ? authorization.slice(7)
-    : "";
-
-  return (
-    headerPassword ||
-    bearer ||
-    cleanText(body?.adminPassword, 300) ||
-    cleanText(body?.password, 300)
-  );
-}
-
 // =====================================================
-// 2. DATABASE ACCESS
+// 5. DATABASE CONNECTION
 // =====================================================
 
 function getDB(env) {
@@ -123,249 +118,84 @@ function getDB(env) {
 
   if (!db) {
     throw new Error(
-      "D1 database binding URUMURI_DB is missing."
+      "Cloudflare D1 binding URUMURI_DB is missing."
     );
   }
 
   return db;
 }
 
-async function tableExists(db, tableName) {
-  const result = await db.prepare(`
-    SELECT name
-    FROM sqlite_master
-    WHERE type = 'table'
-      AND name = ?
-  `).bind(tableName).first();
+// =====================================================
+// 6. REFERENCE GENERATOR
+// =====================================================
 
-  return !!result;
+function makeReference(prefix = "UR-") {
+  const random = crypto.randomUUID()
+    .replace(/-/g, "")
+    .slice(0, 12)
+    .toUpperCase();
+
+  return prefix + Date.now() + "-" + random;
 }
 
-async function getColumns(db, tableName) {
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName)) {
-    throw new Error("Invalid database table name.");
-  }
+// =====================================================
+// 7. MONEY VALIDATION
+// =====================================================
 
-  const result = await db
-    .prepare(`PRAGMA table_info("${tableName}")`)
-    .all();
+function validAmount(value) {
+  const amount = Number(value);
 
-  return new Set(
-    (result.results || []).map(
-      column => column.name
-    )
-  );
-}
-
-async function ensureColumn(
-  db,
-  tableName,
-  columnName,
-  definition
-) {
   if (
-    !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName) ||
-    !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(columnName)
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 1000000000
   ) {
-    throw new Error("Invalid database identifier.");
+    return null;
   }
 
-  const columns = await getColumns(db, tableName);
-
-  if (columns.has(columnName)) {
-    return;
-  }
-
-  await db.prepare(
-    `ALTER TABLE "${tableName}" ADD COLUMN "${columnName}" ${definition}`
-  ).run();
+  return Math.round(amount * 100) / 100;
 }
 
-async function ensureTable(
-  db,
-  tableName,
-  createSQL
-) {
-  if (!(await tableExists(db, tableName))) {
-    await db.prepare(createSQL).run();
-  }
+function normalizeCurrency(value) {
+  const currency = cleanText(
+    value,
+    10
+  ).toUpperCase();
+
+  const allowed = ["RWF", "USD"];
+
+  return allowed.includes(currency)
+    ? currency
+    : null;
 }
 
 // =====================================================
-// 3. SAFE UNIQUE INDEX
-// =====================================================
-
-async function ensureUniqueIndex(
-  db,
-  indexName,
-  tableName,
-  columnName
-) {
-  const safeNames = [
-    indexName,
-    tableName,
-    columnName
-  ];
-
-  for (const name of safeNames) {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new Error("Invalid index identifier.");
-    }
-  }
-
-  const duplicate = await db.prepare(`
-    SELECT "${columnName}" AS duplicate_value
-    FROM "${tableName}"
-    WHERE "${columnName}" IS NOT NULL
-      AND TRIM("${columnName}") != ''
-    GROUP BY "${columnName}"
-    HAVING COUNT(*) > 1
-    LIMIT 1
-  `).first();
-
-  if (duplicate) {
-    console.warn(
-      "Unique index skipped because duplicate values exist:",
-      tableName,
-      columnName
-    );
-    return;
-  }
-
-  await db.prepare(`
-    CREATE UNIQUE INDEX IF NOT EXISTS "${indexName}"
-    ON "${tableName}"("${columnName}")
-  `).run();
-}
-
-// -----------------------------------------------------
-// COMPOSITE UNIQUE INDEX
-// Prevents duplicate Treasury income/expense records.
-// -----------------------------------------------------
-
-async function ensureCompositeUniqueIndex(
-  db,
-  indexName,
-  tableName,
-  columnNames
-) {
-  const identifiers = [
-    indexName,
-    tableName,
-    ...columnNames
-  ];
-
-  for (const name of identifiers) {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new Error("Invalid composite index identifier.");
-    }
-  }
-
-  if (!Array.isArray(columnNames) || columnNames.length < 2) {
-    throw new Error("Invalid composite index columns.");
-  }
-
-  const columns = await getColumns(db, tableName);
-
-  if (!columnNames.every(name => columns.has(name))) {
-    console.warn(
-      "Composite index skipped because a column is missing:",
-      tableName
-    );
-    return;
-  }
-
-  const groupColumns = columnNames
-    .map(name => `"${name}"`)
-    .join(", ");
-
-  const duplicate = await db.prepare(`
-    SELECT ${groupColumns}
-    FROM "${tableName}"
-    GROUP BY ${groupColumns}
-    HAVING COUNT(*) > 1
-    LIMIT 1
-  `).first();
-
-  if (duplicate) {
-    console.warn(
-      "Composite unique index skipped because duplicate records exist:",
-      tableName
-    );
-    return;
-  }
-
-  await db.prepare(`
-    CREATE UNIQUE INDEX IF NOT EXISTS "${indexName}"
-    ON "${tableName}"(${groupColumns})
-  `).run();
-}
-
-// =====================================================
-// 4. SAFE DATABASE INITIALIZATION
+// 8. DATABASE INITIALIZATION
+// ADDITIVE ONLY - NO TABLE DELETION
 // =====================================================
 
 async function ensureDatabaseReady(db) {
 
-  // ---------------------------------------------------
-  // USAGE LOGS
-  // ---------------------------------------------------
+  const statements = [
 
-  await ensureTable(db, "usage_logs", `
-    CREATE TABLE usage_logs (
+    // Usage logs
+    `CREATE TABLE IF NOT EXISTS usage_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference TEXT,
       category TEXT,
+      question TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    )`,
 
-  const usageColumns = {
-    category: "TEXT",
-    reference: "TEXT",
-    question: "TEXT",
-    created_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    usageColumns
-  )) {
-    await ensureColumn(
-      db, "usage_logs", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // DAILY STATS
-  // ---------------------------------------------------
-
-  await ensureTable(db, "daily_stats", `
-    CREATE TABLE daily_stats (
+    // Daily statistics
+    `CREATE TABLE IF NOT EXISTS daily_stats (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       stat_date TEXT UNIQUE,
       total_requests INTEGER DEFAULT 0
-    )
-  `);
+    )`,
 
-  await ensureColumn(
-    db,
-    "daily_stats",
-    "stat_date",
-    "TEXT"
-  );
-
-  await ensureColumn(
-    db,
-    "daily_stats",
-    "total_requests",
-    "INTEGER DEFAULT 0"
-  );
-
-  // ---------------------------------------------------
-  // ADVERTISERS
-  // ---------------------------------------------------
-
-  await ensureTable(db, "advertisers", `
-    CREATE TABLE advertisers (
+    // Advertisers
+    `CREATE TABLE IF NOT EXISTS advertisers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
       owner_name TEXT,
@@ -375,56 +205,20 @@ async function ensureDatabaseReady(db) {
       phone TEXT,
       email TEXT,
       country TEXT,
-      currency TEXT DEFAULT 'RWF',
+      currency TEXT,
       advert_type TEXT,
-      duration_days INTEGER DEFAULT 1,
-      days INTEGER DEFAULT 1,
-      price REAL DEFAULT 0,
-      amount REAL DEFAULT 0,
+      duration_days INTEGER,
+      days INTEGER,
+      price REAL,
+      amount REAL,
       status TEXT DEFAULT 'PENDING',
       payment_status TEXT DEFAULT 'PENDING',
-      admin_note TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT
-    )
-  `);
+    )`,
 
-  const advertiserColumns = {
-    reference: "TEXT",
-    owner_name: "TEXT",
-    business: "TEXT",
-    business_name: "TEXT",
-    contact: "TEXT",
-    phone: "TEXT",
-    email: "TEXT",
-    country: "TEXT",
-    currency: "TEXT DEFAULT 'RWF'",
-    advert_type: "TEXT",
-    duration_days: "INTEGER DEFAULT 1",
-    days: "INTEGER DEFAULT 1",
-    price: "REAL DEFAULT 0",
-    amount: "REAL DEFAULT 0",
-    status: "TEXT DEFAULT 'PENDING'",
-    payment_status: "TEXT DEFAULT 'PENDING'",
-    admin_note: "TEXT",
-    created_at: "TEXT",
-    updated_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    advertiserColumns
-  )) {
-    await ensureColumn(
-      db, "advertisers", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // BONOMA
-  // ---------------------------------------------------
-
-  await ensureTable(db, "bonoma_requests", `
-    CREATE TABLE bonoma_requests (
+    // BONOMA
+    `CREATE TABLE IF NOT EXISTS bonoma_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
       user_name TEXT,
@@ -432,48 +226,17 @@ async function ensureDatabaseReady(db) {
       contact TEXT,
       requested_content TEXT,
       description TEXT,
-      currency TEXT DEFAULT 'RWF',
-      price REAL DEFAULT 200,
-      amount REAL DEFAULT 200,
+      currency TEXT,
+      price REAL,
+      amount REAL,
       status TEXT DEFAULT 'PENDING',
       payment_status TEXT DEFAULT 'PENDING',
-      admin_note TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT
-    )
-  `);
+    )`,
 
-  const bonomaColumns = {
-    reference: "TEXT",
-    user_name: "TEXT",
-    name: "TEXT",
-    contact: "TEXT",
-    requested_content: "TEXT",
-    description: "TEXT",
-    currency: "TEXT DEFAULT 'RWF'",
-    price: "REAL DEFAULT 200",
-    amount: "REAL DEFAULT 200",
-    status: "TEXT DEFAULT 'PENDING'",
-    payment_status: "TEXT DEFAULT 'PENDING'",
-    admin_note: "TEXT",
-    created_at: "TEXT",
-    updated_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    bonomaColumns
-  )) {
-    await ensureColumn(
-      db, "bonoma_requests", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // SPONSORS
-  // ---------------------------------------------------
-
-  await ensureTable(db, "sponsors", `
-    CREATE TABLE sponsors (
+    // Sponsors
+    `CREATE TABLE IF NOT EXISTS sponsors (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
       organization TEXT,
@@ -484,211 +247,200 @@ async function ensureDatabaseReady(db) {
       phone TEXT,
       email TEXT,
       description TEXT,
-      currency TEXT DEFAULT 'RWF',
-      amount REAL DEFAULT 0,
+      currency TEXT,
+      amount REAL,
       status TEXT DEFAULT 'PENDING',
       payment_status TEXT DEFAULT 'PENDING',
-      admin_note TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT
-    )
-  `);
+    )`,
 
-  const sponsorColumns = {
-    reference: "TEXT",
-    organization: "TEXT",
-    name: "TEXT",
-    contact_name: "TEXT",
-    owner_name: "TEXT",
-    contact: "TEXT",
-    phone: "TEXT",
-    email: "TEXT",
-    description: "TEXT",
-    currency: "TEXT DEFAULT 'RWF'",
-    amount: "REAL DEFAULT 0",
-    status: "TEXT DEFAULT 'PENDING'",
-    payment_status: "TEXT DEFAULT 'PENDING'",
-    admin_note: "TEXT",
-    created_at: "TEXT",
-    updated_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    sponsorColumns
-  )) {
-    await ensureColumn(
-      db, "sponsors", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // TREASURY
-  // ---------------------------------------------------
-
-  await ensureTable(db, "treasury_transactions", `
-    CREATE TABLE treasury_transactions (
+    // Treasury
+    `CREATE TABLE IF NOT EXISTS treasury_transactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
       source_type TEXT,
       source_reference TEXT,
       transaction_type TEXT,
-      amount REAL DEFAULT 0,
-      currency TEXT DEFAULT 'RWF',
       description TEXT,
-      status TEXT DEFAULT 'COMPLETED',
+      currency TEXT,
+      amount REAL,
+      status TEXT DEFAULT 'CONFIRMED',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    )`,
 
-  const treasuryColumns = {
-    reference: "TEXT",
-    source_type: "TEXT",
-    source_reference: "TEXT",
-    transaction_type: "TEXT",
-    amount: "REAL DEFAULT 0",
-    currency: "TEXT DEFAULT 'RWF'",
-    description: "TEXT",
-    status: "TEXT DEFAULT 'COMPLETED'",
-    created_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    treasuryColumns
-  )) {
-    await ensureColumn(
-      db, "treasury_transactions", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // WITHDRAWALS
-  // ---------------------------------------------------
-
-  await ensureTable(db, "withdrawal_requests", `
-    CREATE TABLE withdrawal_requests (
+    // Withdrawals
+    `CREATE TABLE IF NOT EXISTS withdrawal_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
+      method TEXT,
       account_name TEXT,
-      payment_method TEXT,
       account_number TEXT,
-      amount REAL DEFAULT 0,
-      currency TEXT DEFAULT 'RWF',
+      currency TEXT,
+      amount REAL,
       status TEXT DEFAULT 'PENDING',
-      admin_note TEXT,
+      notes TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT
-    )
-  `);
+    )`,
 
-  const withdrawalColumns = {
-    reference: "TEXT",
-    account_name: "TEXT",
-    payment_method: "TEXT",
-    account_number: "TEXT",
-    amount: "REAL DEFAULT 0",
-    currency: "TEXT DEFAULT 'RWF'",
-    status: "TEXT DEFAULT 'PENDING'",
-    admin_note: "TEXT",
-    created_at: "TEXT",
-    updated_at: "TEXT"
-  };
-
-  for (const [name, definition] of Object.entries(
-    withdrawalColumns
-  )) {
-    await ensureColumn(
-      db, "withdrawal_requests", name, definition
-    );
-  }
-
-  // ---------------------------------------------------
-  // AUDIT LOGS
-  // ---------------------------------------------------
-
-  await ensureTable(db, "audit_logs", `
-    CREATE TABLE audit_logs (
+    // Admin audit logs
+    `CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       action TEXT,
-      reference TEXT,
       details TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    )`,
 
-  const auditColumns = {
-    action: "TEXT",
-    reference: "TEXT",
-    details: "TEXT",
-    created_at: "TEXT"
-  };
+    // Dynamic services
+    `CREATE TABLE IF NOT EXISTS app_services (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      service_key TEXT UNIQUE,
+      category TEXT,
+      name_rw TEXT,
+      name_en TEXT,
+      name_fr TEXT,
+      name_sw TEXT,
+      name_ar TEXT,
+      description_rw TEXT,
+      description_en TEXT,
+      description_fr TEXT,
+      description_sw TEXT,
+      description_ar TEXT,
+      enabled INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT
+    )`
+  ];
 
-  for (const [name, definition] of Object.entries(
-    auditColumns
-  )) {
-    await ensureColumn(
-      db, "audit_logs", name, definition
-    );
+  for (const sql of statements) {
+    await db.prepare(sql).run();
   }
 
-  // ---------------------------------------------------
-  // UNIQUE INDEXES
-  // ---------------------------------------------------
+  // Add missing columns safely to existing tables.
+  // Existing rows and tables are never deleted.
 
-  await ensureUniqueIndex(
-    db,
-    "idx_advertisers_reference",
-    "advertisers",
-    "reference"
-  );
+  const additions = {
+    usage_logs: [
+      ["reference", "TEXT"],
+      ["question", "TEXT"]
+    ],
 
-  await ensureUniqueIndex(
-    db,
-    "idx_bonoma_reference",
-    "bonoma_requests",
-    "reference"
-  );
+    daily_stats: [
+      ["total_requests", "INTEGER DEFAULT 0"]
+    ],
 
-  await ensureUniqueIndex(
-    db,
-    "idx_sponsors_reference",
-    "sponsors",
-    "reference"
-  );
+    advertisers: [
+      ["reference", "TEXT"],
+      ["owner_name", "TEXT"],
+      ["business", "TEXT"],
+      ["business_name", "TEXT"],
+      ["contact", "TEXT"],
+      ["phone", "TEXT"],
+      ["email", "TEXT"],
+      ["country", "TEXT"],
+      ["currency", "TEXT"],
+      ["advert_type", "TEXT"],
+      ["duration_days", "INTEGER"],
+      ["days", "INTEGER"],
+      ["price", "REAL"],
+      ["amount", "REAL"],
+      ["status", "TEXT DEFAULT 'PENDING'"],
+      ["payment_status", "TEXT DEFAULT 'PENDING'"],
+      ["updated_at", "TEXT"]
+    ],
 
-  await ensureUniqueIndex(
-    db,
-    "idx_treasury_reference",
-    "treasury_transactions",
-    "reference"
-  );
+    bonoma_requests: [
+      ["reference", "TEXT"],
+      ["user_name", "TEXT"],
+      ["name", "TEXT"],
+      ["contact", "TEXT"],
+      ["requested_content", "TEXT"],
+      ["description", "TEXT"],
+      ["currency", "TEXT"],
+      ["price", "REAL"],
+      ["amount", "REAL"],
+      ["status", "TEXT DEFAULT 'PENDING'"],
+      ["payment_status", "TEXT DEFAULT 'PENDING'"],
+      ["updated_at", "TEXT"]
+    ],
 
-  await ensureUniqueIndex(
-    db,
-    "idx_withdrawal_reference",
-    "withdrawal_requests",
-    "reference"
-  );
-
-  // Prevent duplicate income/expense for same source.
-  await ensureCompositeUniqueIndex(
-    db,
-    "idx_treasury_source_transaction",
-    "treasury_transactions",
-    [
-      "source_type",
-      "source_reference",
-      "transaction_type"
+    sponsors: [
+      ["reference", "TEXT"],
+      ["organization", "TEXT"],
+      ["name", "TEXT"],
+      ["contact_name", "TEXT"],
+      ["owner_name", "TEXT"],
+      ["contact", "TEXT"],
+      ["phone", "TEXT"],
+      ["email", "TEXT"],
+      ["description", "TEXT"],
+      ["currency", "TEXT"],
+      ["amount", "REAL"],
+      ["status", "TEXT DEFAULT 'PENDING'"],
+      ["payment_status", "TEXT DEFAULT 'PENDING'"],
+      ["updated_at", "TEXT"]
     ]
-  );
+  };
+
+  for (const [table, columns] of Object.entries(additions)) {
+    for (const [column, definition] of columns) {
+      try {
+        await db.prepare(
+          `ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`
+        ).run();
+      } catch (error) {
+        // Existing column is expected.
+        if (!String(error.message).toLowerCase().includes("duplicate column")) {
+          console.error(
+            "DATABASE COLUMN CHECK:",
+            table,
+            column,
+            error.message
+          );
+        }
+      }
+    }
+  }
+
+  await db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_advertisers_reference
+    ON advertisers(reference)
+  `).run();
+
+  await db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_bonoma_reference
+    ON bonoma_requests(reference)
+  `).run();
+
+  await db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_sponsors_reference
+    ON sponsors(reference)
+  `).run();
+
+  await db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_treasury_reference
+    ON treasury_transactions(reference)
+  `).run();
+
+  await db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_withdrawal_reference
+    ON withdrawal_requests(reference)
+  `).run();
 }
 
 // =====================================================
-// 5. SAFE INSERT
+// 9. COMPATIBLE DATABASE INSERT
 // =====================================================
 
 async function insertCompatible(
   db,
-  tableName,
+  table,
   values
 ) {
   const allowedTables = [
@@ -698,153 +450,125 @@ async function insertCompatible(
     "sponsors",
     "treasury_transactions",
     "withdrawal_requests",
-    "audit_logs"
+    "audit_logs",
+    "app_services"
   ];
 
-  if (!allowedTables.includes(tableName)) {
-    throw new Error(
-      "Invalid insert table: " + tableName
-    );
+  if (!allowedTables.includes(table)) {
+    throw new Error("Invalid database table.");
   }
 
-  const columns = await getColumns(db, tableName);
+  const columns = Object.keys(values);
+  const placeholders = columns.map(() => "?").join(", ");
 
-  const entries = Object.entries(values).filter(
-    ([key, value]) =>
-      columns.has(key) &&
-      key !== "id" &&
-      value !== undefined
-  );
+  const sql = `
+    INSERT INTO ${table}
+    (${columns.join(", ")})
+    VALUES (${placeholders})
+  `;
 
-  if (!entries.length) {
-    throw new Error(
-      "No compatible columns found for " + tableName
-    );
-  }
-
-  const names = entries
-    .map(([key]) => `"${key}"`)
-    .join(", ");
-
-  const placeholders = entries
-    .map(() => "?")
-    .join(", ");
-
-  const params = entries.map(
-    ([, value]) => value
-  );
-
-  const result = await db.prepare(
-    `INSERT INTO "${tableName}" (${names}) VALUES (${placeholders})`
-  ).bind(...params).run();
-
-  return result.meta?.last_row_id || null;
+  return db.prepare(sql)
+    .bind(...columns.map(column => values[column]))
+    .run();
 }
 
 // =====================================================
-// 6. ADMIN AUTHENTICATION
-// IMPORTANT:
-// requireAdmin returns null when authorized.
-// It returns a Response when unauthorized.
+// 10. ADMIN PASSWORD
 // =====================================================
 
-async function requireAdmin(
-  request,
-  env,
-  body = null
-) {
+async function sha256(value) {
+  const data = new TextEncoder().encode(value);
+
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    data
+  );
+
+  return Array.from(new Uint8Array(hash))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function requireAdmin(request, env) {
   const configuredPassword = env.ADMIN_PASSWORD;
 
   if (!configuredPassword) {
-    return json({
-      success: false,
-      error: "Admin password is not configured."
-    }, 503);
+    return false;
   }
 
-  const suppliedPassword = getAdminPassword(
-    request,
-    body
-  );
+  const headerPassword =
+    request.headers.get("X-Admin-Password");
+
+  const authorization =
+    request.headers.get("Authorization") || "";
+
+  const bearerPassword =
+    authorization.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : "";
+
+  let bodyPassword = "";
+
+  try {
+    const cloned = request.clone();
+    const body = await cloned.json();
+    bodyPassword = cleanText(body.adminPassword, 300);
+  } catch {
+    bodyPassword = "";
+  }
+
+  const suppliedPassword =
+    headerPassword ||
+    bearerPassword ||
+    bodyPassword;
 
   if (!suppliedPassword) {
-    return json({
-      success: false,
-      error: "Admin authentication required."
-    }, 401);
+    return false;
   }
 
-  const encoder = new TextEncoder();
-
-  const expected = await crypto.subtle.digest(
-    "SHA-256",
-    encoder.encode(String(configuredPassword))
+  const expectedHash = await sha256(
+    String(configuredPassword)
   );
 
-  const supplied = await crypto.subtle.digest(
-    "SHA-256",
-    encoder.encode(String(suppliedPassword))
+  const suppliedHash = await sha256(
+    String(suppliedPassword)
   );
 
-  const a = new Uint8Array(expected);
-  const b = new Uint8Array(supplied);
-
-  let difference = 0;
-
-  for (let i = 0; i < a.length; i++) {
-    difference |= a[i] ^ b[i];
-  }
-
-  if (difference !== 0) {
-    return json({
-      success: false,
-      error: "Incorrect admin password."
-    }, 403);
-  }
-
-  return null;
+  return expectedHash === suppliedHash;
 }
 
 // =====================================================
-// 7. AUDIT LOG
+// 11. ADMIN AUDIT LOG
 // =====================================================
 
-async function writeAudit(
+async function writeAuditLog(
   db,
   action,
-  reference = "",
   details = ""
 ) {
-  try {
-    await insertCompatible(db, "audit_logs", {
-      action: cleanText(action, 100),
-      reference: cleanText(reference, 150),
-      details: cleanText(details, 2000),
-      created_at: new Date().toISOString()
-    });
-
-  } catch (error) {
-    console.error(
-      "AUDIT LOG ERROR:",
-      error.message
-    );
-  }
+  await insertCompatible(db, "audit_logs", {
+    action: cleanText(action, 120),
+    details: cleanText(details, 2000),
+    created_at: new Date().toISOString()
+  });
 }
 
 // =====================================================
 // END OF PART 1 OF 4
 // =====================================================
-
+    
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
-// VERSION 3.3.3 - FINAL CORRECTED EDITION
+// VERSION 3.4.0
 // PART 2 OF 4
-// GEMINI AI + USAGE + ADVERTISING + BONOMA + SPONSORS
+// GEMINI + LANGUAGES + USAGE + ADVERTISING
+// BONOMA + SPONSORS
 // =====================================================
 
 
 // =====================================================
-// 8. CATEGORY NORMALIZATION
+// 12. CATEGORY NORMALIZATION
+// IBYICIRO 3 GUSA
 // =====================================================
 
 function normalizeCategory(value) {
@@ -865,11 +589,14 @@ function normalizeCategory(value) {
     return "UBUVUZI";
   }
 
-  return "Rusange";
+  // Default category if no valid category is supplied.
+  return "EDUCATION";
 }
 
+
 // =====================================================
-// 8.5 LANGUAGE NORMALIZATION
+// 13. LANGUAGE NORMALIZATION
+// INDIMI 5
 // =====================================================
 
 function normalizeLanguage(value) {
@@ -878,17 +605,27 @@ function normalizeLanguage(value) {
 
   const allowedLanguages = {
     rw: "Kinyarwanda",
-    en: "English",
-    fr: "French",
-    sw: "Kiswahili",
-    ar: "Arabic",
-
+    rw-rw: "Kinyarwanda",
     kinyarwanda: "Kinyarwanda",
+
+    en: "English",
+    en-us: "English",
+    en-gb: "English",
     english: "English",
+
+    fr: "French",
+    fr-fr: "French",
     français: "French",
     french: "French",
+
+    sw: "Kiswahili",
+    sw-ke: "Kiswahili",
+    sw-tz: "Kiswahili",
     kiswahili: "Kiswahili",
     swahili: "Kiswahili",
+
+    ar: "Arabic",
+    ar-sa: "Arabic",
     arabic: "Arabic",
     العربية: "Arabic"
   };
@@ -898,7 +635,7 @@ function normalizeLanguage(value) {
 
 
 // =====================================================
-// 9. RECORD USAGE
+// 14. RECORD USAGE
 // =====================================================
 
 async function recordUsage(
@@ -908,6 +645,7 @@ async function recordUsage(
 ) {
   const safeCategory = normalizeCategory(category);
   const safeQuestion = cleanText(question, 2000);
+
   const reference = makeReference("USE-");
 
   await insertCompatible(db, "usage_logs", {
@@ -925,7 +663,8 @@ async function recordUsage(
     VALUES (date('now'), 1)
     ON CONFLICT(stat_date)
     DO UPDATE SET
-      total_requests = daily_stats.total_requests + 1
+      total_requests =
+        daily_stats.total_requests + 1
   `).run();
 
   return reference;
@@ -933,7 +672,7 @@ async function recordUsage(
 
 
 // =====================================================
-// 10. GEMINI AI CHAT
+// 15. GEMINI AI CHAT
 // =====================================================
 
 async function askGemini(
@@ -965,30 +704,43 @@ Uri Urumuri AI, umufasha w'abantu.
 Intego yawe ni ugutanga ibisubizo by'ingirakamaro,
 bisobanutse, byubaka kandi byubahiriza umutekano.
 
-Ibyiciro byawe ni:
-- EDUCATION: uburezi n'ubumenyi.
-- UBUCURUZI: ubucuruzi n'iterambere.
-- UBUVUZI: amakuru rusange ajyanye n'ubuzima.
+IBYICIRO BYEMEWE NI BITATU GUSA:
 
-Icyiciro cy'ikibazo: ${safeCategory}
+1. EDUCATION:
+Uburezi, amasomo n'ubumenyi.
+
+2. UBUCURUZI:
+Ubucuruzi, imishinga n'iterambere.
+
+3. UBUVUZI:
+Amakuru rusange ajyanye n'ubuzima.
+
+Icyiciro cy'ikibazo:
+${safeCategory}
 
 URURIMI RUGOMBA GUKORESHWA:
 ${safeLanguage}
 
-Amabwiriza y'ururimi:
-- Subiza mu rurimi rwatoranyijwe na nyir'ikibazo.
+AMABWIRIZA Y'URURIMI:
+
+- Subiza mu rurimi rwatoranyijwe n'ukoresha.
 - Ntuhindure ururimi keretse abigusabye.
 - Koresha imvugo isobanutse kandi yoroshye.
-- Mu Kiswahili, subiza mu Kiswahili.
-- Mu Gifaransa, subiza mu Gifaransa.
-- Mu Cyongereza, subiza mu Cyongereza.
 - Mu Kinyarwanda, subiza mu Kinyarwanda.
+- Mu Cyongereza, subiza mu Cyongereza.
+- Mu Gifaransa, subiza mu Gifaransa.
+- Mu Kiswahili, subiza mu Kiswahili.
 - Mu Cyarabu, subiza mu Cyarabu.
+- Mu Cyarabu, koresha inyandiko isanzwe ya Arabic.
 
-Mu bibazo by'ubuvuzi, tanga amakuru rusange kandi
-ugaragaze igihe umuntu agomba kugana inzobere.
+AMABWIRIZA Y'UMUTEKANO:
 
-Ntuhimbe amakuru utazi.
+- Ntuhimbe amakuru utazi.
+- Ntutanga amakuru y'ubuvuzi nk'aho ari isuzuma ry'umuganga.
+- Ku bibazo by'ubuzima, tanga amakuru rusange kandi
+  werekane igihe umuntu agomba kugana inzobere.
+- Ntutanga amabwiriza ashobora gushyira umuntu mu kaga.
+- Subiza mu buryo bwubaha kandi bufasha abantu.
 `;
 
   const endpoint =
@@ -999,9 +751,11 @@ Ntuhimbe amakuru utazi.
 
   const response = await fetch(endpoint, {
     method: "POST",
+
     headers: {
       "Content-Type": "application/json"
     },
+
     body: JSON.stringify({
       systemInstruction: {
         parts: [
@@ -1010,6 +764,7 @@ Ntuhimbe amakuru utazi.
           }
         ]
       },
+
       contents: [
         {
           role: "user",
@@ -1020,6 +775,7 @@ Ntuhimbe amakuru utazi.
           ]
         }
       ],
+
       generationConfig: {
         maxOutputTokens: 2048
       }
@@ -1034,9 +790,10 @@ Ntuhimbe amakuru utazi.
     result = responseText
       ? JSON.parse(responseText)
       : null;
+
   } catch {
     console.error(
-      "GEMINI INVALID JSON RESPONSE:",
+      "GEMINI INVALID JSON:",
       response.status
     );
 
@@ -1049,7 +806,7 @@ Ntuhimbe amakuru utazi.
     console.error(
       "GEMINI API ERROR:",
       response.status,
-      result?.error?.message || "Unknown API error."
+      result?.error?.message || "Unknown error."
     );
 
     throw new Error(
@@ -1073,10 +830,9 @@ Ntuhimbe amakuru utazi.
   return answer;
 }
 
-    
 
 // =====================================================
-// 11. PUBLIC AI CHAT HANDLER
+// 16. PUBLIC AI CHAT HANDLER
 // =====================================================
 
 async function handleAIChat(request, env) {
@@ -1086,7 +842,7 @@ async function handleAIChat(request, env) {
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
 
   const question = cleanText(
@@ -1108,11 +864,10 @@ async function handleAIChat(request, env) {
     return json({
       success: false,
       error: "Andika ikibazo cyawe."
-    }, 400);
+    }, 400, request);
   }
 
   try {
-
     const answer = await askGemini(
       env,
       question,
@@ -1125,13 +880,14 @@ async function handleAIChat(request, env) {
       !answer.trim()
     ) {
       throw new Error(
-        "Gemini returned an empty or invalid answer."
+        "Gemini returned an invalid answer."
       );
     }
 
-    // Usage logging must not break a successful AI answer.
+    // Logging failure must not cancel a successful answer.
     try {
       const db = getDB(env);
+
       await ensureDatabaseReady(db);
 
       await recordUsage(
@@ -1139,6 +895,7 @@ async function handleAIChat(request, env) {
         category,
         question
       );
+
     } catch (loggingError) {
       console.error(
         "USAGE LOGGING ERROR:",
@@ -1156,7 +913,7 @@ async function handleAIChat(request, env) {
       language,
       model: GEMINI_MODEL,
       appVersion: APP_VERSION
-    });
+    }, 200, request);
 
   } catch (error) {
     console.error(
@@ -1169,14 +926,13 @@ async function handleAIChat(request, env) {
       error:
         "Urumuri AI ntiyashoboye gusubiza ubu. Ongera ugerageze nyuma.",
       details: error.message
-    }, 502);
+    }, 502, request);
   }
 }
 
 
-
 // =====================================================
-// 12. ADVERTISING PRICES
+// 17. ADVERTISING PRICES
 // =====================================================
 
 const ADVERTISING_PRICES = {
@@ -1237,7 +993,7 @@ function getAdvertisingPrice(
 
 
 // =====================================================
-// 13. ADVERTISER REGISTRATION
+// 18. ADVERTISER REGISTRATION
 // =====================================================
 
 async function registerAdvertiser(
@@ -1250,7 +1006,7 @@ async function registerAdvertiser(
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
 
   const ownerName = cleanText(
@@ -1286,11 +1042,16 @@ async function registerAdvertiser(
     30
   ).toLowerCase();
 
-  if (!ownerName || !phone || !business || !country) {
+  if (
+    !ownerName ||
+    !phone ||
+    !business ||
+    !country
+  ) {
     return json({
       success: false,
       error: "Uzuza amakuru yose asabwa."
-    }, 400);
+    }, 400, request);
   }
 
   const pricing = getAdvertisingPrice(
@@ -1302,7 +1063,7 @@ async function registerAdvertiser(
     return json({
       success: false,
       error: "Advertising duration is invalid."
-    }, 400);
+    }, 400, request);
   }
 
   const durationDays = {
@@ -1353,7 +1114,7 @@ async function registerAdvertiser(
       duration,
       status: "PENDING",
       paymentStatus: "PENDING"
-    });
+    }, 200, request);
 
   } catch (error) {
     console.error(
@@ -1364,13 +1125,13 @@ async function registerAdvertiser(
     return json({
       success: false,
       error: "Kwamamaza ntibyashoboye kwandikwa."
-    }, 500);
+    }, 500, request);
   }
 }
 
 
 // =====================================================
-// 14. BONOMA / PREMIUM ACCESS
+// 19. BONOMA / PREMIUM ACCESS
 // =====================================================
 
 const BONOMA_PRICE = 200;
@@ -1387,7 +1148,7 @@ async function createBonomaRequest(
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
 
   const name = cleanText(
@@ -1413,7 +1174,7 @@ async function createBonomaRequest(
     return json({
       success: false,
       error: "Uzuza izina, telefoni n'icyo usaba."
-    }, 400);
+    }, 400, request);
   }
 
   const reference = makeReference("BON-");
@@ -1452,7 +1213,7 @@ async function createBonomaRequest(
       currency: BONOMA_CURRENCY,
       status: "PENDING",
       paymentStatus: "PENDING"
-    });
+    }, 200, request);
 
   } catch (error) {
     console.error(
@@ -1463,13 +1224,13 @@ async function createBonomaRequest(
     return json({
       success: false,
       error: "BONOMA request ntiyashoboye kwandikwa."
-    }, 500);
+    }, 500, request);
   }
 }
 
 
 // =====================================================
-// 15. SPONSOR REGISTRATION
+// 20. SPONSOR REGISTRATION
 // =====================================================
 
 async function registerSponsor(
@@ -1482,7 +1243,7 @@ async function registerSponsor(
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
 
   const name = cleanText(
@@ -1531,14 +1292,14 @@ async function registerSponsor(
       success: false,
       error:
         "Amakuru y'umuterankunga, amafaranga n'ifaranga birasabwa."
-    }, 400);
+    }, 400, request);
   }
 
   if (amount > 1000000000) {
     return json({
       success: false,
       error: "Amafaranga arenze umubare wemerewe."
-    }, 400);
+    }, 400, request);
   }
 
   const reference = makeReference("SP-");
@@ -1579,7 +1340,7 @@ async function registerSponsor(
       currency,
       status: "PENDING",
       paymentStatus: "PENDING"
-    });
+    }, 200, request);
 
   } catch (error) {
     console.error(
@@ -1590,7 +1351,7 @@ async function registerSponsor(
     return json({
       success: false,
       error: "Sponsor registration ntiyashoboye kwandikwa."
-    }, 500);
+    }, 500, request);
   }
 }
 
@@ -1598,250 +1359,97 @@ async function registerSponsor(
 // =====================================================
 // END OF PART 2 OF 4
 // =====================================================
-
+  
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
-// VERSION 3.3.4
+// VERSION 3.4.0
 // PART 3 OF 4
 // TREASURY + PAYMENT VERIFICATION + WITHDRAWALS
 // =====================================================
 
 
 // =====================================================
-// 16. PAYMENT SOURCE TABLES
+// 21. FIND PAYMENT SOURCE
 // =====================================================
 
-const PAYMENT_SOURCE_TABLES = {
-  ADVERTISING: "advertisers",
-  BONOMA: "bonoma_requests",
-  SPONSOR: "sponsors"
-};
+async function findPaymentSource(db, reference) {
+  const safeReference = cleanText(reference, 100);
 
-
-// =====================================================
-// 17. GET PAYMENT SOURCE
-// =====================================================
-
-async function getByReference(
-  db,
-  sourceType,
-  reference
-) {
-  const tableName =
-    PAYMENT_SOURCE_TABLES[sourceType];
-
-  if (!tableName) {
-    throw new Error("Invalid payment source.");
+  if (!safeReference) {
+    return null;
   }
 
-  return await db.prepare(`
-    SELECT *
-    FROM "${tableName}"
-    WHERE reference = ?
-    LIMIT 1
-  `).bind(reference).first();
+  const sources = [
+    {
+      table: "advertisers",
+      type: "ADVERTISING"
+    },
+    {
+      table: "bonoma_requests",
+      type: "BONOMA"
+    },
+    {
+      table: "sponsors",
+      type: "SPONSOR"
+    }
+  ];
+
+  for (const source of sources) {
+    const result = await db.prepare(`
+      SELECT *
+      FROM ${source.table}
+      WHERE reference = ?
+      LIMIT 1
+    `).bind(safeReference).first();
+
+    if (result) {
+      return {
+        table: source.table,
+        type: source.type,
+        record: result
+      };
+    }
+  }
+
+  return null;
 }
 
 
 // =====================================================
-// 18. UPDATE PAYMENT SOURCE
-// =====================================================
-
-async function updateByReference(
-  db,
-  sourceType,
-  reference,
-  status,
-  adminNote = ""
-) {
-  const tableName =
-    PAYMENT_SOURCE_TABLES[sourceType];
-
-  if (!tableName) {
-    throw new Error("Invalid payment source.");
-  }
-
-  const result = await db.prepare(`
-    UPDATE "${tableName}"
-    SET
-      status = ?,
-      payment_status = ?,
-      admin_note = ?,
-      updated_at = ?
-    WHERE reference = ?
-  `).bind(
-    status,
-    status,
-    cleanText(adminNote, 1000),
-    new Date().toISOString(),
-    reference
-  ).run();
-
-  return result.meta?.changes || 0;
-}
-
-
-// =====================================================
-// 19. TREASURY TOTALS
-// =====================================================
-
-async function getTreasuryTotals(
-  db,
-  currency
-) {
-  const safeCurrency = normalizeCurrency(currency);
-
-  if (!safeCurrency) {
-    throw new Error("Invalid treasury currency.");
-  }
-
-  const result = await db.prepare(`
-    SELECT
-      COALESCE((
-        SELECT SUM(amount)
-        FROM treasury_transactions
-        WHERE transaction_type = 'INCOME'
-          AND status = 'COMPLETED'
-          AND currency = ?
-      ), 0) AS total_income,
-
-      COALESCE((
-        SELECT SUM(amount)
-        FROM treasury_transactions
-        WHERE transaction_type = 'EXPENSE'
-          AND status = 'COMPLETED'
-          AND currency = ?
-      ), 0) AS total_expenses,
-
-      COALESCE((
-        SELECT SUM(amount)
-        FROM withdrawal_requests
-        WHERE status = 'APPROVED'
-          AND currency = ?
-      ), 0) AS reserved_amount
-  `).bind(
-    safeCurrency,
-    safeCurrency,
-    safeCurrency
-  ).first();
-
-  const totalIncome = Number(
-    result?.total_income || 0
-  );
-
-  const totalExpenses = Number(
-    result?.total_expenses || 0
-  );
-
-  const reservedAmount = Number(
-    result?.reserved_amount || 0
-  );
-
-  return {
-    currency: safeCurrency,
-    totalIncome,
-    totalExpenses,
-    reservedAmount,
-    availableBalance:
-      totalIncome - totalExpenses - reservedAmount
-  };
-}
-
-
-// =====================================================
-// 20. TREASURY SUMMARY
-// =====================================================
-
-async function getTreasurySummary(db) {
-  const balances = {};
-
-  for (const currency of ["RWF", "USD"]) {
-    balances[currency] =
-      await getTreasuryTotals(db, currency);
-  }
-
-  const paidWithdrawals = await db.prepare(`
-    SELECT
-      currency,
-      COALESCE(SUM(amount), 0) AS total
-    FROM withdrawal_requests
-    WHERE status = 'PAID'
-    GROUP BY currency
-  `).all();
-
-  const pendingWithdrawals = await db.prepare(`
-    SELECT
-      currency,
-      COALESCE(SUM(amount), 0) AS total
-    FROM withdrawal_requests
-    WHERE status IN ('PENDING', 'APPROVED')
-    GROUP BY currency
-  `).all();
-
-  return {
-    success: true,
-    balances,
-    paidWithdrawals:
-      paidWithdrawals.results || [],
-    pendingWithdrawals:
-      pendingWithdrawals.results || []
-  };
-}
-
-
-// =====================================================
-// 21. VERIFY INCOME PAYMENT
-// Uses D1 batch for related database operations.
+// 22. VERIFY INCOME PAYMENT
+// ADMIN CONFIRMATION REQUIRED
 // =====================================================
 
 async function verifyIncomePayment(
   request,
   env
 ) {
+  if (!await requireAdmin(request, env)) {
+    return json({
+      success: false,
+      error: "Admin authorization required."
+    }, 401, request);
+  }
+
   const body = await readJson(request);
 
   if (!body) {
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
-
-  const authError = await requireAdmin(
-    request,
-    env,
-    body
-  );
-
-  if (authError) {
-    return authError;
-  }
-
-  const sourceType = cleanText(
-    body.sourceType ||
-    body.source_type,
-    30
-  ).toUpperCase();
 
   const reference = cleanText(
     body.reference,
-    150
+    100
   );
 
-  const adminNote = cleanText(
-    body.adminNote ||
-    body.note,
-    1000
-  );
-
-  const tableName =
-    PAYMENT_SOURCE_TABLES[sourceType];
-
-  if (!tableName || !reference) {
+  if (!reference) {
     return json({
       success: false,
-      error: "Invalid payment source or reference."
-    }, 400);
+      error: "Payment reference is required."
+    }, 400, request);
   }
 
   try {
@@ -1849,234 +1457,110 @@ async function verifyIncomePayment(
 
     await ensureDatabaseReady(db);
 
-    const source = await getByReference(
+    const source = await findPaymentSource(
       db,
-      sourceType,
       reference
     );
 
     if (!source) {
       return json({
         success: false,
-        error: "Payment record not found."
-      }, 404);
+        error: "Payment reference not found."
+      }, 404, request);
     }
 
     if (
-      source.status === "PAID" ||
-      source.payment_status === "PAID"
+      String(source.record.payment_status).toUpperCase() === "PAID"
     ) {
       return json({
         success: false,
-        error: "This payment has already been confirmed."
-      }, 409);
-    }
-
-    if (
-      source.status !== "PENDING" ||
-      source.payment_status !== "PENDING"
-    ) {
-      return json({
-        success: false,
-        error: "Only pending payments can be verified."
-      }, 409);
+        error: "Payment was already confirmed."
+      }, 409, request);
     }
 
     const amount = validAmount(
-      source.amount || source.price
+      source.record.amount ||
+      source.record.price
     );
 
     const currency = normalizeCurrency(
-      source.currency || "RWF"
+      source.record.currency
     );
 
     if (!amount || !currency) {
       return json({
         success: false,
         error: "Invalid payment amount or currency."
-      }, 400);
+      }, 400, request);
     }
 
-    // Do not create another income record if a record
-    // for this source already exists.
-    const existing = await db.prepare(`
-      SELECT *
-      FROM treasury_transactions
-      WHERE source_type = ?
-        AND source_reference = ?
-        AND transaction_type = 'INCOME'
-      LIMIT 1
-    `).bind(
-      sourceType,
-      reference
-    ).first();
+    const paymentMethod = cleanText(
+      body.paymentMethod ||
+      body.payment_method ||
+      "MANUAL_ADMIN_VERIFICATION",
+      60
+    );
 
-    if (existing) {
-      const exactMatch =
-        existing.status === "COMPLETED" &&
-        Number(existing.amount) === amount &&
-        existing.currency === currency;
-
-      if (!exactMatch) {
-        return json({
-          success: false,
-          error:
-            "A Treasury income record already exists but does not match this payment. Manual review is required."
-        }, 409);
-      }
-    }
-
-    const transactionReference =
-      makeReference("TRX-");
+    const note = cleanText(
+      body.note,
+      1000
+    );
 
     const now = new Date().toISOString();
 
-    const description =
-      "Verified " + sourceType +
-      " payment: " + reference;
+    // Only the Admin can call this operation.
+    await db.prepare(`
+      UPDATE ${source.table}
+      SET
+        payment_status = 'PAID',
+        status = 'PAID',
+        updated_at = ?
+      WHERE reference = ?
+        AND UPPER(payment_status) != 'PAID'
+    `).bind(now, reference).run();
 
-    // Batch:
-    // 1. Add income only if no matching source income exists.
-    // 2. Mark source PAID only if exact completed income exists.
-    //
-    // D1 batch groups these SQL statements in a transaction.
-    const statements = [
-      db.prepare(`
-        INSERT INTO treasury_transactions (
-          reference,
-          source_type,
-          source_reference,
-          transaction_type,
-          amount,
-          currency,
-          description,
-          status,
-          created_at
-        )
-        SELECT
-          ?, ?, ?, 'INCOME', ?, ?, ?,
-          'COMPLETED', ?
-        WHERE EXISTS (
-          SELECT 1
-          FROM "${tableName}"
-          WHERE reference = ?
-            AND status = 'PENDING'
-            AND payment_status = 'PENDING'
-            AND amount = ?
-            AND currency = ?
-        )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM treasury_transactions
-          WHERE source_type = ?
-            AND source_reference = ?
-            AND transaction_type = 'INCOME'
-        )
-      `).bind(
-        transactionReference,
-        sourceType,
-        reference,
-        amount,
-        currency,
-        description,
-        now,
-        reference,
-        amount,
-        currency,
-        sourceType,
-        reference
-      ),
+    const transactionReference =
+      makeReference("TR-IN-");
 
-      db.prepare(`
-        UPDATE "${tableName}"
-        SET
-          status = 'PAID',
-          payment_status = 'PAID',
-          admin_note = ?,
-          updated_at = ?
-        WHERE reference = ?
-          AND status = 'PENDING'
-          AND payment_status = 'PENDING'
-          AND amount = ?
-          AND currency = ?
-          AND EXISTS (
-            SELECT 1
-            FROM treasury_transactions
-            WHERE source_type = ?
-              AND source_reference = ?
-              AND transaction_type = 'INCOME'
-              AND status = 'COMPLETED'
-              AND amount = ?
-              AND currency = ?
-          )
-      `).bind(
-        adminNote,
-        now,
-        reference,
-        amount,
-        currency,
-        sourceType,
-        reference,
-        amount,
-        currency
-      )
-    ];
-
-    await db.batch(statements);
-
-    // Verify the final state instead of assuming success.
-    const finalSource = await getByReference(
+    await insertCompatible(
       db,
-      sourceType,
-      reference
+      "treasury_transactions",
+      {
+        reference: transactionReference,
+        source_type: source.type,
+        source_reference: reference,
+        transaction_type: "INCOME",
+        description:
+          `${source.type} payment confirmed by Admin. ${note}`,
+        currency,
+        amount,
+        status: "CONFIRMED",
+        created_at: now
+      }
     );
 
-    const finalIncome = await db.prepare(`
-      SELECT *
-      FROM treasury_transactions
-      WHERE source_type = ?
-        AND source_reference = ?
-        AND transaction_type = 'INCOME'
-        AND status = 'COMPLETED'
-        AND amount = ?
-        AND currency = ?
-      LIMIT 1
-    `).bind(
-      sourceType,
-      reference,
-      amount,
-      currency
-    ).first();
-
-    if (
-      finalSource?.status !== "PAID" ||
-      finalSource?.payment_status !== "PAID" ||
-      !finalIncome
-    ) {
-      return json({
-        success: false,
-        error:
-          "Payment was not fully confirmed. Check the source and Treasury records before retrying."
-      }, 409);
-    }
-
-    await writeAudit(
+    await writeAuditLog(
       db,
-      "PAYMENT_VERIFIED",
-      reference,
-      sourceType + " | " +
-      amount + " " + currency
+      "INCOME_PAYMENT_CONFIRMED",
+      JSON.stringify({
+        reference,
+        transactionReference,
+        source: source.type,
+        amount,
+        currency,
+        paymentMethod
+      })
     );
 
     return json({
       success: true,
-      message: "Payment verified and recorded in Treasury.",
+      message: "Payment confirmed by Admin.",
       reference,
-      sourceType,
+      transactionReference,
       amount,
       currency,
-      status: "PAID"
-    });
+      paymentStatus: "PAID"
+    }, 200, request);
 
   } catch (error) {
     console.error(
@@ -2087,68 +1571,57 @@ async function verifyIncomePayment(
     return json({
       success: false,
       error: "Payment verification failed."
-    }, 500);
+    }, 500, request);
   }
 }
 
 
 // =====================================================
-// 22. CREATE WITHDRAWAL REQUEST
+// 23. CREATE WITHDRAWAL REQUEST
+// ADMIN ONLY
 // =====================================================
 
 async function createWithdrawal(
   request,
   env
 ) {
+  if (!await requireAdmin(request, env)) {
+    return json({
+      success: false,
+      error: "Admin authorization required."
+    }, 401, request);
+  }
+
   const body = await readJson(request);
 
   if (!body) {
     return json({
       success: false,
       error: "Invalid JSON request."
-    }, 400);
+    }, 400, request);
   }
-
-  const authError = await requireAdmin(
-    request,
-    env,
-    body
-  );
-
-  if (authError) {
-    return authError;
-  }
-
-  const accountName = cleanText(
-    body.accountName ||
-    body.account_name ||
-    body.name,
-    120
-  );
-
-  const paymentMethod = cleanText(
-    body.paymentMethod ||
-    body.payment_method ||
-    body.method,
-    40
-  ).toUpperCase();
-
-  const phone = cleanText(
-    body.phone,
-    50
-  );
-
-  const account = cleanText(
-    body.accountNumber ||
-    body.account_number ||
-    body.account,
-    100
-  );
 
   const amount = validAmount(body.amount);
 
   const currency = normalizeCurrency(
     body.currency || "RWF"
+  );
+
+  const method = cleanText(
+    body.method,
+    40
+  ).toUpperCase();
+
+  const accountName = cleanText(
+    body.accountName ||
+    body.account_name,
+    120
+  );
+
+  const accountNumber = cleanText(
+    body.accountNumber ||
+    body.account_number,
+    100
   );
 
   const allowedMethods = [
@@ -2158,47 +1631,16 @@ async function createWithdrawal(
   ];
 
   if (
-    !accountName ||
-    !allowedMethods.includes(paymentMethod) ||
     !amount ||
-    !currency
+    !currency ||
+    !allowedMethods.includes(method) ||
+    !accountName ||
+    !accountNumber
   ) {
     return json({
       success: false,
       error: "Withdrawal details are incomplete or invalid."
-    }, 400);
-  }
-
-  let accountNumber = "";
-
-  if (
-    paymentMethod === "MTN_MOMO" ||
-    paymentMethod === "AIRTEL_MONEY"
-  ) {
-    accountNumber = phone || account;
-
-    if (!accountNumber) {
-      return json({
-        success: false,
-        error: "Mobile money phone number is required."
-      }, 400);
-    }
-  } else {
-    accountNumber = account;
-
-    if (!accountNumber) {
-      return json({
-        success: false,
-        error: "Bank account number is required."
-      }, 400);
-    }
-  }
-
-  if (amount > 1000000000) {
-    return json({
-      success: false,
-      error: "Withdrawal amount is too large."
-    }, 400);
+    }, 400, request);
   }
 
   try {
@@ -2207,471 +1649,970 @@ async function createWithdrawal(
     await ensureDatabaseReady(db);
 
     const reference = makeReference("WD-");
-
-    // This is an early check for a helpful message.
-    // The final authoritative balance check occurs
-    // atomically when the withdrawal is APPROVED.
-    const balance = await getTreasuryTotals(
-      db,
-      currency
-    );
-
-    if (amount > balance.availableBalance) {
-      return json({
-        success: false,
-        error: "Insufficient available Treasury balance.",
-        availableBalance: balance.availableBalance,
-        currency
-      }, 400);
-    }
+    const now = new Date().toISOString();
 
     await insertCompatible(
       db,
       "withdrawal_requests",
       {
         reference,
+        method,
         account_name: accountName,
-        payment_method: paymentMethod,
         account_number: accountNumber,
-        amount,
         currency,
+        amount,
         status: "PENDING",
-        admin_note: "",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        notes: cleanText(body.notes, 1000),
+        created_at: now,
+        updated_at: now
       }
     );
 
-    await writeAudit(
+    await writeAuditLog(
       db,
-      "WITHDRAWAL_REQUESTED",
-      reference,
-      amount + " " + currency +
-      " | " + paymentMethod
+      "WITHDRAWAL_CREATED",
+      JSON.stringify({
+        reference,
+        amount,
+        currency,
+        method
+      })
     );
 
     return json({
       success: true,
-      message: "Withdrawal request created.",
+      message:
+        "Withdrawal request created. It is awaiting approval.",
       reference,
       amount,
       currency,
+      method,
       status: "PENDING"
-    });
+    }, 200, request);
 
   } catch (error) {
     console.error(
-      "CREATE WITHDRAWAL ERROR:",
+      "WITHDRAWAL CREATION ERROR:",
       error.message
     );
 
     return json({
       success: false,
-      error: "Withdrawal request failed."
-    }, 500);
+      error: "Could not create withdrawal request."
+    }, 500, request);
   }
-} 
-
-// =====================================================
-// END OF PART 3 OF 4
-// =====================================================
-// =====================================================
-// ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
-// VERSION 3.3.3 - FINAL CORRECTED EDITION
-// PART 4 OF 4
-// ADMIN + REPORTS + AUDIT + ROUTER
-// =====================================================
-
-
-// =====================================================
-// 25. SAFE TABLE COUNTS
-// =====================================================
-
-async function countTable(db, tableName) {
-  const allowedTables = [
-    "usage_logs",
-    "advertisers",
-    "bonoma_requests",
-    "sponsors",
-    "withdrawal_requests",
-    "treasury_transactions"
-  ];
-
-  if (!allowedTables.includes(tableName)) {
-    throw new Error("Invalid count table.");
-  }
-
-  const result = await db.prepare(
-    `SELECT COUNT(*) AS total FROM "${tableName}"`
-  ).first();
-
-  return Number(result?.total || 0);
 }
 
 
 // =====================================================
-// 26. ADMIN STATISTICS
+// 24. UPDATE WITHDRAWAL STATUS
+// ADMIN ONLY
 // =====================================================
 
-async function adminStats(db) {
-  const totalQuestions = await countTable(
-    db,
-    "usage_logs"
-  );
-
-  const totalAdvertisers = await countTable(
-    db,
-    "advertisers"
-  );
-
-  const totalBonoma = await countTable(
-    db,
-    "bonoma_requests"
-  );
-
-  const totalSponsors = await countTable(
-    db,
-    "sponsors"
-  );
-
-  const totalWithdrawals = await countTable(
-    db,
-    "withdrawal_requests"
-  );
-
-  const paidIncome = await db.prepare(`
-    SELECT
-      currency,
-      COALESCE(SUM(amount), 0) AS total
-    FROM treasury_transactions
-    WHERE transaction_type = 'INCOME'
-      AND status = 'COMPLETED'
-    GROUP BY currency
-  `).all();
-
-  const treasury = await getTreasurySummary(db);
-
-  return {
-    success: true,
-    appVersion: APP_VERSION,
-
-    totalQuestions,
-    totalAdvertisers,
-    totalBonoma,
-    totalSponsors,
-    totalWithdrawals,
-
-    totalRevenue: paidIncome.results || [],
-
-    treasury
-  };
-}
-
-
-// =====================================================
-// 27. ADMIN RECORDS
-// =====================================================
-
-async function adminRecords(
-  db,
-  tableName
-) {
-  const allowedTables = [
-    "advertisers",
-    "bonoma_requests",
-    "sponsors",
-    "withdrawal_requests",
-    "treasury_transactions"
-  ];
-
-  if (!allowedTables.includes(tableName)) {
-    throw new Error("Invalid admin records table.");
-  }
-
-  const result = await db.prepare(
-    `SELECT * FROM "${tableName}" ORDER BY id DESC LIMIT 200`
-  ).all();
-
-  return result.results || [];
-}
-
-
-// =====================================================
-// 28. FINANCIAL REPORTS
-// =====================================================
-
-async function financialReports(db) {
-  const totals = await db.prepare(`
-    SELECT
-      transaction_type,
-      currency,
-      COALESCE(SUM(amount), 0) AS total,
-      COUNT(*) AS transactions
-    FROM treasury_transactions
-    WHERE status = 'COMPLETED'
-    GROUP BY transaction_type, currency
-    ORDER BY currency, transaction_type
-  `).all();
-
-  const bySource = await db.prepare(`
-    SELECT
-      source_type,
-      transaction_type,
-      currency,
-      COALESCE(SUM(amount), 0) AS total,
-      COUNT(*) AS transactions
-    FROM treasury_transactions
-    WHERE status = 'COMPLETED'
-    GROUP BY source_type, transaction_type, currency
-    ORDER BY source_type, currency
-  `).all();
-
-  const monthly = await db.prepare(`
-    SELECT
-      strftime('%Y-%m', created_at) AS month,
-      transaction_type,
-      currency,
-      COALESCE(SUM(amount), 0) AS total,
-      COUNT(*) AS transactions
-    FROM treasury_transactions
-    WHERE status = 'COMPLETED'
-    GROUP BY month, transaction_type, currency
-    ORDER BY month DESC
-    LIMIT 120
-  `).all();
-
-  return {
-    success: true,
-    totals: totals.results || [],
-    bySource: bySource.results || [],
-    monthly: monthly.results || []
-  };
-}
-
-
-// =====================================================
-// 29. ADMIN FINANCIAL REPORT
-// =====================================================
-
-async function adminFinancialReport(db) {
-  const treasury = await getTreasurySummary(db);
-  const reports = await financialReports(db);
-
-  return {
-    success: true,
-    treasury,
-    reports
-  };
-}
-
-
-// =====================================================
-// 30. AUDIT LOGS
-// =====================================================
-
-async function getAuditLogs(db) {
-  const result = await db.prepare(`
-    SELECT *
-    FROM audit_logs
-    ORDER BY id DESC
-    LIMIT 200
-  `).all();
-
-  return {
-    success: true,
-    logs: result.results || []
-  };
-}
-
-
-// =====================================================
-// 31. ADMIN SUMMARY
-// =====================================================
-
-async function adminSummary(db) {
-  const stats = await adminStats(db);
-
-  const advertisers = await adminRecords(
-    db,
-    "advertisers"
-  );
-
-  const bonoma = await adminRecords(
-    db,
-    "bonoma_requests"
-  );
-
-  const sponsors = await adminRecords(
-    db,
-    "sponsors"
-  );
-
-  const withdrawals = await adminRecords(
-    db,
-    "withdrawal_requests"
-  );
-
-  const transactions = await adminRecords(
-    db,
-    "treasury_transactions"
-  );
-
-  return {
-    success: true,
-    appVersion: APP_VERSION,
-
-    stats,
-
-    records: {
-      advertisers,
-      bonoma,
-      sponsors,
-      withdrawals,
-      transactions
-    }
-  };
-}
-
-
-// =====================================================
-// 32. ADMIN AUTHORIZATION CHECK
-// =====================================================
-
-async function adminAuthorization(
+async function updateWithdrawal(
   request,
   env
 ) {
-  const body = await readJson(request);
-
-  const authError = await requireAdmin(
-    request,
-    env,
-    body
-  );
-
-  if (authError) {
-    return authError;
+  if (!await requireAdmin(request, env)) {
+    return json({
+      success: false,
+      error: "Admin authorization required."
+    }, 401, request);
   }
 
-  return json({
-    success: true,
-    authorized: true,
-    message: "Admin authentication successful.",
-    appVersion: APP_VERSION
-  });
-}
+  const body = await readJson(request);
 
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
 
-// =====================================================
-// 33. HEALTH CHECK
-// =====================================================
+  const reference = cleanText(
+    body.reference,
+    100
+  );
 
-async function healthCheck(env) {
-  let databaseStatus = "NOT_CHECKED";
+  const newStatus = cleanText(
+    body.status,
+    30
+  ).toUpperCase();
+
+  const allowedStatuses = [
+    "APPROVED",
+    "REJECTED",
+    "PAID"
+  ];
+
+  if (
+    !reference ||
+    !allowedStatuses.includes(newStatus)
+  ) {
+    return json({
+      success: false,
+      error: "Invalid withdrawal reference or status."
+    }, 400, request);
+  }
 
   try {
     const db = getDB(env);
 
-    await db.prepare("SELECT 1 AS ok").first();
+    await ensureDatabaseReady(db);
 
-    databaseStatus = "CONNECTED";
+    const withdrawal = await db.prepare(`
+      SELECT *
+      FROM withdrawal_requests
+      WHERE reference = ?
+      LIMIT 1
+    `).bind(reference).first();
+
+    if (!withdrawal) {
+      return json({
+        success: false,
+        error: "Withdrawal request not found."
+      }, 404, request);
+    }
+
+    if (
+      String(withdrawal.status).toUpperCase() !== "PENDING" &&
+      String(withdrawal.status).toUpperCase() !== "APPROVED"
+    ) {
+      return json({
+        success: false,
+        error: "Withdrawal has already been finalized."
+      }, 409, request);
+    }
+
+    const now = new Date().toISOString();
+
+    await db.prepare(`
+      UPDATE withdrawal_requests
+      SET status = ?, updated_at = ?
+      WHERE reference = ?
+    `).bind(
+      newStatus,
+      now,
+      reference
+    ).run();
+
+    await writeAuditLog(
+      db,
+      "WITHDRAWAL_STATUS_UPDATED",
+      JSON.stringify({
+        reference,
+        oldStatus: withdrawal.status,
+        newStatus
+      })
+    );
+
+    return json({
+      success: true,
+      reference,
+      status: newStatus,
+      message: "Withdrawal status updated."
+    }, 200, request);
 
   } catch (error) {
     console.error(
-      "HEALTH CHECK DATABASE ERROR:",
+      "WITHDRAWAL UPDATE ERROR:",
       error.message
     );
 
-    databaseStatus = "ERROR";
+    return json({
+      success: false,
+      error: "Could not update withdrawal status."
+    }, 500, request);
   }
-
-  return json({
-    success: databaseStatus === "CONNECTED",
-    app: "URUMURI AI",
-    version: APP_VERSION,
-    model: GEMINI_MODEL,
-    database: databaseStatus,
-    message:
-      databaseStatus === "CONNECTED"
-        ? "Urumuri AI Worker is running."
-        : "Worker is running but database connection failed."
-  });
 }
 
 
 // =====================================================
-// 34. ADMIN ROUTE AUTHENTICATION
+// 25. LIST WITHDRAWALS
+// ADMIN ONLY
 // =====================================================
 
-function isAdminRoute(path) {
-  return (
-    path === "/admin" ||
-    path.startsWith("/admin/")
-  );
-}
-
-
-// =====================================================
-// 35. MAIN ROUTER
-// =====================================================
-
-async function handleRequest(
+async function listWithdrawals(
   request,
   env
 ) {
-  const method = request.method.toUpperCase();
+  if (!await requireAdmin(request, env)) {
+    return json({
+      success: false,
+      error: "Admin authorization required."
+    }, 401, request);
+  }
 
-  // ---------------------------------------------------
-  // CORS PREFLIGHT
-  // ---------------------------------------------------
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      SELECT
+        reference,
+        method,
+        account_name,
+        account_number,
+        currency,
+        amount,
+        status,
+        notes,
+        created_at,
+        updated_at
+      FROM withdrawal_requests
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+
+    return json({
+      success: true,
+      withdrawals: result.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "WITHDRAWAL LIST ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Could not load withdrawals."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// END OF PART 3 OF 4
+// =====================================================
+3
+// =====================================================
+// ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
+// VERSION 3.4.0
+// PART 4 OF 4
+// ADMIN + TREASURY + DYNAMIC SERVICES + ROUTER
+// =====================================================
+
+
+// =====================================================
+// 26. ADMIN AUTHORIZATION HELPER
+// =====================================================
+
+async function adminOnly(request, env) {
+  const authorized = await requireAdmin(request, env);
+
+  if (!authorized) {
+    return json({
+      success: false,
+      error: "Admin authorization required."
+    }, 401, request);
+  }
+
+  return null;
+}
+
+
+// =====================================================
+// 27. ADMIN STATISTICS
+// =====================================================
+
+async function getAdminStats(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const usage = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM usage_logs
+    `).first();
+
+    const advertising = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM advertisers
+    `).first();
+
+    const bonoma = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM bonoma_requests
+    `).first();
+
+    const sponsors = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM sponsors
+    `).first();
+
+    const pendingWithdrawals = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM withdrawal_requests
+      WHERE UPPER(status) = 'PENDING'
+    `).first();
+
+    const paidAdvertising = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM advertisers
+      WHERE UPPER(payment_status) = 'PAID'
+    `).first();
+
+    const paidBonoma = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM bonoma_requests
+      WHERE UPPER(payment_status) = 'PAID'
+    `).first();
+
+    const paidSponsors = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM sponsors
+      WHERE UPPER(payment_status) = 'PAID'
+    `).first();
+
+    return json({
+      success: true,
+      statistics: {
+        totalQuestions: Number(usage?.total || 0),
+        totalAdvertisingRequests:
+          Number(advertising?.total || 0),
+        totalBonomaRequests:
+          Number(bonoma?.total || 0),
+        totalSponsors:
+          Number(sponsors?.total || 0),
+        pendingWithdrawals:
+          Number(pendingWithdrawals?.total || 0),
+        paidAdvertising:
+          Number(paidAdvertising?.total || 0),
+        paidBonoma:
+          Number(paidBonoma?.total || 0),
+        paidSponsors:
+          Number(paidSponsors?.total || 0)
+      }
+    }, 200, request);
+
+  } catch (error) {
+    console.error("ADMIN STATS ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load admin statistics."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 28. ADMIN RECORDS
+// =====================================================
+
+async function getAdminRecords(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const [advertisers, bonoma, sponsors] =
+      await Promise.all([
+
+        db.prepare(`
+          SELECT *
+          FROM advertisers
+          ORDER BY id DESC
+          LIMIT 200
+        `).all(),
+
+        db.prepare(`
+          SELECT *
+          FROM bonoma_requests
+          ORDER BY id DESC
+          LIMIT 200
+        `).all(),
+
+        db.prepare(`
+          SELECT *
+          FROM sponsors
+          ORDER BY id DESC
+          LIMIT 200
+        `).all()
+      ]);
+
+    return json({
+      success: true,
+      advertisers: advertisers.results || [],
+      bonoma: bonoma.results || [],
+      sponsors: sponsors.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("ADMIN RECORDS ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load admin records."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 29. TREASURY REPORT
+// REPORTS ARE SEPARATED BY CURRENCY
+// =====================================================
+
+async function getTreasuryReport(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const income = await db.prepare(`
+      SELECT
+        currency,
+        SUM(amount) AS total
+      FROM treasury_transactions
+      WHERE
+        UPPER(transaction_type) = 'INCOME'
+        AND UPPER(status) = 'CONFIRMED'
+      GROUP BY currency
+    `).all();
+
+    const expenses = await db.prepare(`
+      SELECT
+        currency,
+        SUM(amount) AS total
+      FROM treasury_transactions
+      WHERE
+        UPPER(transaction_type) = 'OUTGOING'
+        AND UPPER(status) = 'CONFIRMED'
+      GROUP BY currency
+    `).all();
+
+    const pending = await db.prepare(`
+      SELECT
+        currency,
+        SUM(amount) AS total
+      FROM withdrawal_requests
+      WHERE UPPER(status) IN ('PENDING', 'APPROVED')
+      GROUP BY currency
+    `).all();
+
+    const withdrawn = await db.prepare(`
+      SELECT
+        currency,
+        SUM(amount) AS total
+      FROM withdrawal_requests
+      WHERE UPPER(status) = 'PAID'
+      GROUP BY currency
+    `).all();
+
+    const transactions = await db.prepare(`
+      SELECT *
+      FROM treasury_transactions
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+
+    const withdrawals = await db.prepare(`
+      SELECT
+        reference,
+        method,
+        account_name,
+        currency,
+        amount,
+        status,
+        created_at,
+        updated_at
+      FROM withdrawal_requests
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+
+    return json({
+      success: true,
+      incomeByCurrency: income.results || [],
+      expensesByCurrency: expenses.results || [],
+      pendingWithdrawalsByCurrency: pending.results || [],
+      withdrawnByCurrency: withdrawn.results || [],
+      transactions: transactions.results || [],
+      withdrawals: withdrawals.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("TREASURY REPORT ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load Treasury report."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 30. ADMIN AUDIT LOGS
+// =====================================================
+
+async function getAuditLogs(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      SELECT *
+      FROM audit_logs
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+
+    return json({
+      success: true,
+      logs: result.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("AUDIT LOG ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load audit logs."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 31. PUBLIC SERVICES
+// ONLY ENABLED SERVICES ARE RETURNED
+// =====================================================
+
+async function getPublicServices(request, env) {
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      SELECT
+        service_key,
+        category,
+        name_rw,
+        name_en,
+        name_fr,
+        name_sw,
+        name_ar,
+        description_rw,
+        description_en,
+        description_fr,
+        description_sw,
+        description_ar
+      FROM app_services
+      WHERE enabled = 1
+      ORDER BY id ASC
+    `).all();
+
+    return json({
+      success: true,
+      services: result.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("PUBLIC SERVICES ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load services."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 32. ADMIN LIST SERVICES
+// =====================================================
+
+async function getAdminServices(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      SELECT *
+      FROM app_services
+      ORDER BY id DESC
+      LIMIT 300
+    `).all();
+
+    return json({
+      success: true,
+      services: result.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("ADMIN SERVICES ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load services."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 33. ADMIN ADD OR UPDATE SERVICE
+// =====================================================
+
+async function saveAdminService(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const serviceKey = cleanText(
+    body.service_key,
+    60
+  ).toLowerCase();
+
+  const category = normalizeCategory(
+    body.category
+  );
+
+  const nameRW = cleanText(body.name_rw, 150);
+  const nameEN = cleanText(body.name_en, 150);
+  const nameFR = cleanText(body.name_fr, 150);
+  const nameSW = cleanText(body.name_sw, 150);
+  const nameAR = cleanText(body.name_ar, 150);
+
+  const descriptionRW = cleanText(
+    body.description_rw, 1000
+  );
+
+  const descriptionEN = cleanText(
+    body.description_en, 1000
+  );
+
+  const descriptionFR = cleanText(
+    body.description_fr, 1000
+  );
+
+  const descriptionSW = cleanText(
+    body.description_sw, 1000
+  );
+
+  const descriptionAR = cleanText(
+    body.description_ar, 1000
+  );
+
+  if (
+    !/^[a-z0-9_-]{2,60}$/.test(serviceKey) ||
+    !nameRW ||
+    !nameEN ||
+    !nameFR ||
+    !nameSW ||
+    !nameAR
+  ) {
+    return json({
+      success: false,
+      error:
+        "Service key and all five translated names are required."
+    }, 400, request);
+  }
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const existing = await db.prepare(`
+      SELECT id
+      FROM app_services
+      WHERE service_key = ?
+      LIMIT 1
+    `).bind(serviceKey).first();
+
+    const now = new Date().toISOString();
+
+    if (existing) {
+      await db.prepare(`
+        UPDATE app_services
+        SET
+          category = ?,
+          name_rw = ?,
+          name_en = ?,
+          name_fr = ?,
+          name_sw = ?,
+          name_ar = ?,
+          description_rw = ?,
+          description_en = ?,
+          description_fr = ?,
+          description_sw = ?,
+          description_ar = ?,
+          updated_at = ?
+        WHERE service_key = ?
+      `).bind(
+        category,
+        nameRW,
+        nameEN,
+        nameFR,
+        nameSW,
+        nameAR,
+        descriptionRW,
+        descriptionEN,
+        descriptionFR,
+        descriptionSW,
+        descriptionAR,
+        now,
+        serviceKey
+      ).run();
+
+    } else {
+      await insertCompatible(db, "app_services", {
+        service_key: serviceKey,
+        category,
+        name_rw: nameRW,
+        name_en: nameEN,
+        name_fr: nameFR,
+        name_sw: nameSW,
+        name_ar: nameAR,
+        description_rw: descriptionRW,
+        description_en: descriptionEN,
+        description_fr: descriptionFR,
+        description_sw: descriptionSW,
+        description_ar: descriptionAR,
+        enabled: 1,
+        created_at: now,
+        updated_at: now
+      });
+    }
+
+    await writeAuditLog(
+      db,
+      existing ? "SERVICE_UPDATED" : "SERVICE_CREATED",
+      serviceKey
+    );
+
+    return json({
+      success: true,
+      message: existing
+        ? "Service updated successfully."
+        : "Service created successfully.",
+      serviceKey
+    }, 200, request);
+
+  } catch (error) {
+    console.error("SAVE SERVICE ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not save service."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 34. ADMIN ENABLE OR DISABLE SERVICE
+// =====================================================
+
+async function setAdminServiceStatus(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const serviceKey = cleanText(
+    body.service_key,
+    60
+  ).toLowerCase();
+
+  const enabled = body.enabled === true ||
+    body.enabled === 1 ||
+    body.enabled === "1";
+
+  if (!/^[a-z0-9_-]{2,60}$/.test(serviceKey)) {
+    return json({
+      success: false,
+      error: "Invalid service key."
+    }, 400, request);
+  }
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const result = await db.prepare(`
+      UPDATE app_services
+      SET enabled = ?, updated_at = ?
+      WHERE service_key = ?
+    `).bind(
+      enabled ? 1 : 0,
+      new Date().toISOString(),
+      serviceKey
+    ).run();
+
+    if (!result.meta?.changes) {
+      return json({
+        success: false,
+        error: "Service not found."
+      }, 404, request);
+    }
+
+    await writeAuditLog(
+      db,
+      enabled ? "SERVICE_ENABLED" : "SERVICE_DISABLED",
+      serviceKey
+    );
+
+    return json({
+      success: true,
+      serviceKey,
+      enabled,
+      message: enabled
+        ? "Service enabled."
+        : "Service disabled."
+    }, 200, request);
+
+  } catch (error) {
+    console.error("SERVICE STATUS ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not update service status."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 35. ADMIN SUMMARY
+// =====================================================
+
+async function getAdminSummary(request, env) {
+  const denied = await adminOnly(request, env);
+  if (denied) return denied;
+
+  try {
+    const db = getDB(env);
+    await ensureDatabaseReady(db);
+
+    const stats = await db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM usage_logs
+    `).first();
+
+    const income = await db.prepare(`
+      SELECT currency, SUM(amount) AS total
+      FROM treasury_transactions
+      WHERE
+        UPPER(transaction_type) = 'INCOME'
+        AND UPPER(status) = 'CONFIRMED'
+      GROUP BY currency
+    `).all();
+
+    const withdrawals = await db.prepare(`
+      SELECT currency, SUM(amount) AS total
+      FROM withdrawal_requests
+      WHERE UPPER(status) = 'PAID'
+      GROUP BY currency
+    `).all();
+
+    const pending = await db.prepare(`
+      SELECT currency, SUM(amount) AS total
+      FROM withdrawal_requests
+      WHERE UPPER(status) IN ('PENDING', 'APPROVED')
+      GROUP BY currency
+    `).all();
+
+    return json({
+      success: true,
+      appVersion: APP_VERSION,
+      totalQuestions: Number(stats?.total || 0),
+      revenueByCurrency: income.results || [],
+      withdrawnByCurrency: withdrawals.results || [],
+      pendingWithdrawalsByCurrency: pending.results || []
+    }, 200, request);
+
+  } catch (error) {
+    console.error("ADMIN SUMMARY ERROR:", error.message);
+
+    return json({
+      success: false,
+      error: "Could not load admin summary."
+    }, 500, request);
+  }
+}
+
+
+// =====================================================
+// 36. HEALTH CHECK
+// =====================================================
+
+async function healthCheck(request) {
+  return json({
+    success: true,
+    app: "URUMURI AI",
+    version: APP_VERSION,
+    model: GEMINI_MODEL,
+    status: "ONLINE",
+    timestamp: new Date().toISOString()
+  }, 200, request);
+}
+
+
+// =====================================================
+// 37. MAIN ROUTER
+// =====================================================
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const method = request.method.toUpperCase();
 
   if (method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: corsHeaders
+      headers: corsHeaders(
+        request.headers.get("Origin")
+      )
     });
   }
 
-  const url = new URL(request.url);
-
-  let path = url.pathname.replace(/\/+$/, "");
-
-  if (!path) {
-    path = "/";
+  if (method === "GET" && path === "/") {
+    return json({
+      success: true,
+      message: "Urumuri AI Worker is running.",
+      version: APP_VERSION
+    }, 200, request);
   }
 
-  // Support /api/... and direct routes.
-  if (path.startsWith("/api/")) {
-    path = path.slice(4);
+  if (method === "GET" && path === "/health") {
+    return healthCheck(request);
   }
 
-  // ---------------------------------------------------
-  // HEALTH
-  // ---------------------------------------------------
-
-  if (
-    method === "GET" &&
-    (path === "/" || path === "/health")
-  ) {
-    return healthCheck(env);
-  }
-
-  // ---------------------------------------------------
-  // ADMIN AUTHORIZATION ENDPOINT
-  // This endpoint checks the password itself.
-  // ---------------------------------------------------
-
-  if (
-    method === "POST" &&
-    path === "/admin/authorization"
-  ) {
-    return adminAuthorization(request, env);
-  }
-
-  // ---------------------------------------------------
-  // PUBLIC ROUTES
-  // ---------------------------------------------------
-
+  // Public AI chat
   if (
     method === "POST" &&
     path === "/chat"
@@ -2679,268 +2620,163 @@ async function handleRequest(
     return handleAIChat(request, env);
   }
 
+  // Public advertising registration
   if (
     method === "POST" &&
-    (
-      path === "/advertisers" ||
-      path === "/advertiser/register"
-    )
+    path === "/advertising/register"
   ) {
     return registerAdvertiser(request, env);
   }
 
+  // Public BONOMA registration
   if (
     method === "POST" &&
-    path === "/bonoma"
+    path === "/bonoma/request"
   ) {
     return createBonomaRequest(request, env);
   }
 
+  // Public sponsor registration
   if (
     method === "POST" &&
-    path === "/sponsors"
+    path === "/sponsors/register"
   ) {
     return registerSponsor(request, env);
   }
 
-  // ---------------------------------------------------
-  // ADMIN ROUTES
-  // ---------------------------------------------------
-
-  if (isAdminRoute(path)) {
-
-    // Read a clone so the original request body remains
-    // available to the selected POST handler.
-    const authBody =
-      method === "POST"
-        ? await readJson(request.clone())
-        : null;
-
-    const authError = await requireAdmin(
-      request,
-      env,
-      authBody
-    );
-
-    if (authError) {
-      return authError;
-    }
-
-    try {
-      const db = getDB(env);
-
-      await ensureDatabaseReady(db);
-
-      // -----------------------------------------------
-      // ADMIN SUMMARY
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        (
-          path === "/admin" ||
-          path === "/admin/summary"
-        )
-      ) {
-        return json(
-          await adminSummary(db)
-        );
-      }
-
-      // -----------------------------------------------
-      // ADMIN STATS
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        path === "/admin/stats"
-      ) {
-        return json(
-          await adminStats(db)
-        );
-      }
-
-      // -----------------------------------------------
-      // FINANCIAL REPORT
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        (
-          path === "/admin/financial-report" ||
-          path === "/admin/reports"
-        )
-      ) {
-        return json(
-          await adminFinancialReport(db)
-        );
-      }
-
-      // -----------------------------------------------
-      // TREASURY
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        path === "/admin/treasury"
-      ) {
-        return json(
-          await getTreasurySummary(db)
-        );
-      }
-
-      // -----------------------------------------------
-      // AUDIT LOGS
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        path === "/admin/audit"
-      ) {
-        return json(
-          await getAuditLogs(db)
-        );
-      }
-
-      // -----------------------------------------------
-      // WITHDRAWALS LIST
-      // -----------------------------------------------
-
-      if (
-        method === "GET" &&
-        path === "/admin/withdrawals"
-      ) {
-        return listWithdrawals(request, env);
-      }
-
-      // -----------------------------------------------
-      // ADMIN RECORD LISTS
-      // -----------------------------------------------
-
-      if (method === "GET") {
-        const recordRoutes = {
-          "/admin/advertisers": "advertisers",
-          "/admin/bonoma": "bonoma_requests",
-          "/admin/sponsors": "sponsors",
-          "/admin/payments": "treasury_transactions"
-        };
-
-        const tableName = recordRoutes[path];
-
-        if (tableName) {
-          return json({
-            success: true,
-            records: await adminRecords(
-              db,
-              tableName
-            )
-          });
-        }
-      }
-
-      // -----------------------------------------------
-      // VERIFY PAYMENT
-      // -----------------------------------------------
-
-      if (
-        method === "POST" &&
-        path === "/admin/payments/record"
-      ) {
-        return verifyIncomePayment(
-          request,
-          env
-        );
-      }
-
-      // -----------------------------------------------
-      // CREATE WITHDRAWAL REQUEST
-      // -----------------------------------------------
-
-      if (
-        method === "POST" &&
-        path === "/admin/withdrawal/request"
-      ) {
-        return createWithdrawal(
-          request,
-          env
-        );
-      }
-
-      // -----------------------------------------------
-      // UPDATE WITHDRAWAL STATUS
-      // -----------------------------------------------
-
-      if (
-        method === "POST" &&
-        path === "/admin/withdrawal/status"
-      ) {
-        return updateWithdrawal(
-          request,
-          env
-        );
-      }
-
-      return json({
-        success: false,
-        error: "Admin endpoint not found.",
-        path
-      }, 404);
-
-    } catch (error) {
-      console.error(
-        "ADMIN ROUTER ERROR:",
-        error.message
-      );
-
-      return json({
-        success: false,
-        error: "Admin request failed."
-      }, 500);
-    }
+  // Public enabled services
+  if (
+    method === "GET" &&
+    path === "/services"
+  ) {
+    return getPublicServices(request, env);
   }
 
-  // ---------------------------------------------------
-  // UNKNOWN ROUTE
-  // ---------------------------------------------------
+  // Admin statistics
+  if (
+    method === "GET" &&
+    path === "/admin/stats"
+  ) {
+    return getAdminStats(request, env);
+  }
+
+  // Admin records
+  if (
+    method === "GET" &&
+    path === "/admin/records"
+  ) {
+    return getAdminRecords(request, env);
+  }
+
+  // Admin Treasury
+  if (
+    method === "GET" &&
+    path === "/admin/treasury"
+  ) {
+    return getTreasuryReport(request, env);
+  }
+
+  // Admin audit history
+  if (
+    method === "GET" &&
+    path === "/admin/audit"
+  ) {
+    return getAuditLogs(request, env);
+  }
+
+  // Admin withdrawals
+  if (
+    method === "GET" &&
+    path === "/admin/withdrawals"
+  ) {
+    return listWithdrawals(request, env);
+  }
+
+  if (
+    method === "POST" &&
+    path === "/admin/withdrawal/create"
+  ) {
+    return createWithdrawal(request, env);
+  }
+
+  if (
+    method === "POST" &&
+    path === "/admin/withdrawal/update"
+  ) {
+    return updateWithdrawal(request, env);
+  }
+
+  // Admin payment verification
+  if (
+    method === "POST" &&
+    path === "/admin/payment/verify"
+  ) {
+    return verifyIncomePayment(request, env);
+  }
+
+  // Admin services
+  if (
+    method === "GET" &&
+    path === "/admin/services"
+  ) {
+    return getAdminServices(request, env);
+  }
+
+  if (
+    method === "POST" &&
+    path === "/admin/services/save"
+  ) {
+    return saveAdminService(request, env);
+  }
+
+  if (
+    method === "POST" &&
+    path === "/admin/services/status"
+  ) {
+    return setAdminServiceStatus(request, env);
+  }
+
+  // Admin summary
+  if (
+    method === "GET" &&
+    path === "/admin/summary"
+  ) {
+    return getAdminSummary(request, env);
+  }
 
   return json({
     success: false,
-    error: "Endpoint not found.",
-    path
-  }, 404);
+    error: "Endpoint not found."
+  }, 404, request);
 }
 
 
 // =====================================================
-// 36. CLOUDFLARE WORKER ENTRY POINT
+// 38. CLOUDFLARE WORKER ENTRY POINT
 // =====================================================
 
 export default {
   async fetch(request, env, ctx) {
     try {
-      return await handleRequest(
-        request,
-        env
-      );
+      return await handleRequest(request, env);
 
     } catch (error) {
       console.error(
-        "URUMURI AI WORKER ERROR:",
+        "URUMURI WORKER FATAL ERROR:",
         error.message
       );
 
       return json({
         success: false,
-        error: "Internal Worker error.",
-        appVersion: APP_VERSION
-      }, 500);
+        error: "Urumuri AI server error.",
+        version: APP_VERSION
+      }, 500, request);
     }
   }
 };
 
 
 // =====================================================
-// ☀️ END OF URUMURI AI MASTER WORKER
-// VERSION 3.3.3
-// ALL 4 PARTS
+// ☀️ END OF URUMURI AI WORKER VERSION 3.4.0
 // =====================================================
+        
