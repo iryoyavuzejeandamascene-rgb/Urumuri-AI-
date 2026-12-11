@@ -2628,7 +2628,36 @@ async function updateWithdrawal(
       WHERE reference = ?
       LIMIT 1
     `).bind(reference).first();
-    
+    const finalExpense = await db.prepare(`
+      SELECT reference
+      FROM treasury_transactions
+      WHERE source_type = 'WITHDRAWAL'
+        AND source_reference = ?
+        AND transaction_type = 'EXPENSE'
+        AND status = 'COMPLETED'
+        AND amount = ?
+        AND currency = ?
+      LIMIT 1
+    `).bind(
+      reference,
+      amount,
+      currency
+    ).first();
+
+    if (
+      finalWithdrawal?.status !== "PAID" ||
+      !finalExpense
+    ) {
+      return json({
+        success: false,
+        error:
+          "Withdrawal could not be fully marked paid. Check the Treasury expense record."
+      }, 409);
+    }
+
+    await writeAudit(
+      db,
+      "WITHDRAWAL_PAID",
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.3.3 - FINAL CORRECTED EDITION
