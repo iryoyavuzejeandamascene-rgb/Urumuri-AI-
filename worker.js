@@ -2535,7 +2535,100 @@ async function updateWithdrawal(
     // -------------------------------------------------
 
     if (withdrawal.status !== "APPROVED") {
-     
+     return json({
+        success: false,
+        error: "Only approved withdrawals can be marked paid."
+      }, 409);
+    }
+
+    const expenseReference = makeReference("EXP-");
+    const now = new Date().toISOString();
+
+    const statements = [
+      db.prepare(`
+        INSERT INTO treasury_transactions (
+          reference,
+          source_type,
+          source_reference,
+          transaction_type,
+          amount,
+          currency,
+          description,
+          status,
+          created_at
+        )
+        SELECT
+          ?, 'WITHDRAWAL', ?, 'EXPENSE',
+          ?, ?, ?, 'COMPLETED', ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM withdrawal_requests
+          WHERE reference = ?
+            AND status = 'APPROVED'
+            AND amount = ?
+            AND currency = ?
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM treasury_transactions
+          WHERE source_type = 'WITHDRAWAL'
+            AND source_reference = ?
+            AND transaction_type = 'EXPENSE'
+        )
+      `).bind(
+        expenseReference,
+        reference,
+        amount,
+        currency,
+        "Paid withdrawal: " + reference,
+        now,
+        reference,
+        amount,
+        currency,
+        reference
+      ),
+
+      db.prepare(`
+        UPDATE withdrawal_requests
+        SET
+          status = 'PAID',
+          admin_note = ?,
+          updated_at = ?
+        WHERE reference = ?
+          AND status = 'APPROVED'
+          AND amount = ?
+          AND currency = ?
+          AND EXISTS (
+            SELECT 1
+            FROM treasury_transactions
+            WHERE source_type = 'WITHDRAWAL'
+              AND source_reference = ?
+              AND transaction_type = 'EXPENSE'
+              AND status = 'COMPLETED'
+              AND amount = ?
+              AND currency = ?
+          )
+      `).bind(
+        adminNote,
+        now,
+        reference,
+        amount,
+        currency,
+        reference,
+        amount,
+        currency
+      )
+    ];
+
+    await db.batch(statements);
+
+    const finalWithdrawal = await db.prepare(`
+      SELECT status
+      FROM withdrawal_requests
+      WHERE reference = ?
+      LIMIT 1
+    `).bind(reference).first();
+    
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.3.3 - FINAL CORRECTED EDITION
