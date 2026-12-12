@@ -189,7 +189,8 @@ async function ensureDatabaseReady(db) {
     `CREATE TABLE IF NOT EXISTS advertisers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
-      owner_name TEXT,
+      name_TEXT
+      owne_name TEXT,
       business TEXT,
       business_name TEXT,
       contact TEXT,
