@@ -1526,7 +1526,141 @@ async function registerSponsor(request, env) {
       paymentInstructions,
       status: "PENDING",
       paymentStatus: "PENDING"
-    }, 200, re
+    }, 200, repaymentStatus: "PENDING"
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "BONOMA REQUEST ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "BONOMA request failed."
+    }, 500, request);
+  }
+}
+
+// =====================================================
+// 23. SPONSOR REGISTRATION
+// =====================================================
+
+async function registerSponsor(request, env) {
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const name = cleanText(
+    body.name || body.contact_name || body.owner_name,
+    120
+  );
+
+  const organization = cleanText(
+    body.organization || body.company,
+    180
+  );
+
+  const phone = cleanText(
+    body.phone || body.contact,
+    50
+  );
+
+  const email = cleanText(body.email, 150);
+  const description = cleanText(body.description, 2000);
+
+  const amount = validAmount(body.amount);
+  const currency = normalizeCurrency(body.currency || "RWF");
+  const language = normalizeLanguage(body.language);
+
+  const paymentMethod = normalizePaymentMethod(
+    body.paymentMethod || body.payment_method
+  );
+
+  if (
+    !name ||
+    !organization ||
+    !phone ||
+    !amount ||
+    !currency ||
+    !paymentMethod
+  ) {
+    return json({
+      success: false,
+      error: "Sponsor details, amount, currency and payment method are required."
+    }, 400, request);
+  }
+
+  const reference = makeReference("SP-");
+
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    await insertCompatible(db, "sponsors", {
+      reference,
+      organization,
+      name,
+      contact_name: name,
+      owner_name: name,
+      contact: phone,
+      phone,
+      email,
+      description,
+      currency,
+      amount,
+      payment_method: paymentMethod,
+      language,
+      status: "PENDING",
+      payment_status: "PENDING",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    });
+
+    const paymentInstructions = getPaymentInstructions(
+      language,
+      paymentMethod,
+      reference,
+      amount,
+      currency
+    );
+
+    return json({
+      success: true,
+      message: paymentInstructions.status,
+      reference,
+      amount,
+      currency,
+      paymentMethod,
+      language,
+      direction: paymentInstructions.direction,
+      paymentInstructions,
+      status: "PENDING",
+      paymentStatus: "PENDING"
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "SPONSOR REGISTRATION ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Sponsor registration failed."
+    }, 500, request);
+  }
+}
+
+// =====================================================
+// END OF PART 2 OF 4
+// =====================================================
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
