@@ -1530,31 +1530,17 @@ async function registerSponsor(request, env) {
     }, 200, request);
 
   } catch (error) {
-    console.error(
-      "BONOMA REQUEST ERROR:",
-      error.message
-    );
-
     return json({
       success: false,
-      error: "BONOMA request failed."
+      error: "Sponsor registration failed."
     }, 500, request);
   }
 }
 
+
 // =====================================================
 // 23. SPONSOR REGISTRATION
 // =====================================================
-
-async function registerSponsor(request, env) {
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
 
   const name = cleanText(
     body.name || body.contact_name || body.owner_name,
