@@ -311,6 +311,7 @@ footer {
   </div>
 </section>
 
+
 <section id="advertising" class="page">
   <div class="card">
 
@@ -320,39 +321,60 @@ footer {
       Iyandikishe kugira ngo usabe kwamamaza ibikorwa byawe.
     </p>
 
-    <p id="adPricesText" class="price-card">
-      Rwanda: 500 RWF/umunsi, 3,000 RWF/ iminsi 7,
-      12,000 RWF/ iminsi 30.
-      International: $5, $30, $120.
-    </p>
+    <h3>🇷🇼 Kwamamaza mu Rwanda</h3>
+
+    <div class="price-card">
+      <strong>Umunsi 1: 500 RWF</strong><br>
+      <strong>Iminsi 7: 3,000 RWF</strong><br>
+      <strong>Iminsi 30: 12,000 RWF</strong>
+    </div>
+
+    <h3>🌍 INTERNATIONAL ADVERTISING</h3>
+
+    <div class="price-card">
+      <strong>1 Day: $5 USD</strong><br>
+      <strong>7 Days: $30 USD</strong><br>
+      <strong>30 Days: $120 USD</strong>
+    </div>
+
+    <h3 id="advertiserFormTitle">Saba kwamamaza</h3>
 
     <form id="advertiserForm">
 
       <input id="advertiserName"
-        required
+        required maxlength="100"
         placeholder="Amazina yawe">
 
+      <input id="advertiserPhone"
+        required maxlength="30"
+        type="tel"
+        placeholder="Numero ya telefone">
+
       <input id="businessName"
-        required
+        required maxlength="150"
         placeholder="Izina ry'ubucuruzi">
 
       <input id="advertiserEmail"
         type="email"
-        required
+        required maxlength="150"
         placeholder="Email">
 
-      <select id="advertiserCountry">
+      <select id="advertiserCountry" required>
         <option value="Rwanda">Rwanda</option>
         <option value="International">International</option>
       </select>
 
-      <select id="adDuration">
+      <select id="adDuration" required>
         <option value="1">Umunsi 1</option>
         <option value="7">Iminsi 7</option>
         <option value="30">Iminsi 30</option>
       </select>
 
-      <select id="adPaymentMethod">
+      <div id="selectedAdPrice" class="result">
+        Igiciro: 500 RWF
+      </div>
+
+      <select id="adPaymentMethod" required>
         <option value="MTN_MOMO">MTN MoMo</option>
         <option value="AIRTEL_MONEY">Airtel Money</option>
       </select>
@@ -365,41 +387,48 @@ footer {
 
     </form>
 
-    <div id="advertiserResult" class="result hidden"></div>
+    <div id="advertiserResult"
+      class="result hidden"></div>
 
   </div>
 </section>
-
+  
 <section id="bonoma" class="page">
   <div class="card">
 
     <h2 id="bonomaTitle">BONOMA / PREMIUM ACCESS</h2>
 
     <p id="bonomaDescription">
-      Saba kubona ibisobanuro by'inyongera kuri 200 RWF.
+      Saba kubona ibisobanuro by'inyongera.
     </p>
 
-    <p id="bonomaPriceText" class="price-card">
-      Igiciro cya BONOMA: 200 RWF
-    </p>
+    <div class="price-card">
+      <h3>Igiciro: 200 RWF</h3>
+      <p>BONOMA Premium Access</p>
+    </div>
 
     <form id="bonomaForm">
 
       <input id="bonomaName"
-        required
+        required maxlength="100"
         placeholder="Amazina yawe">
+
+      <input id="bonomaPhone"
+        required maxlength="30"
+        type="tel"
+        placeholder="Numero ya telefone">
 
       <input id="bonomaEmail"
         type="email"
-        required
+        required maxlength="150"
         placeholder="Email">
 
       <textarea id="bonomaDetails"
         rows="4"
-        required
+        required maxlength="2000"
         placeholder="Sobanura ibyo ukeneye"></textarea>
 
-      <select id="bonomaPaymentMethod">
+      <select id="bonomaPaymentMethod" required>
         <option value="MTN_MOMO">MTN MoMo</option>
         <option value="AIRTEL_MONEY">Airtel Money</option>
       </select>
@@ -412,7 +441,12 @@ footer {
 
     </form>
 
-    <div id="bonomaResult" class="result hidden"></div>
+    <div id="bonomaResult"
+      class="result hidden"></div>
+
+  </div>
+</section>
+  
 
   </div>
 </section>
@@ -1091,29 +1125,225 @@ function clearChat() {
 // ADVERTISING PRICES
 // ==========================================
 
-function getAdvertisingAmount(country,duration) {
 
+function getAdvertisingAmount(country, duration) {
   const days = Number(duration);
 
   if (country === "International") {
-
     if (days === 1) return 5;
-
     if (days === 7) return 30;
-
     if (days === 30) return 120;
-
   }
 
   if (days === 1) return 500;
-
   if (days === 7) return 3000;
-
   if (days === 30) return 12000;
 
   return 0;
-
 }
+
+function getWorkerDuration(duration) {
+  const days = Number(duration);
+
+  if (days === 1) return "daily";
+  if (days === 7) return "weekly";
+  if (days === 30) return "monthly";
+
+  return null;
+}
+
+// LIVE ADVERTISING PRICE
+
+function updateAdPrice() {
+  const country =
+    document.getElementById("advertiserCountry").value;
+
+  const duration =
+    document.getElementById("adDuration").value;
+
+  const amount = getAdvertisingAmount(country, duration);
+
+  document.getElementById("selectedAdPrice").textContent =
+    country === "International"
+      ? "Advertising price: $" + amount + " USD"
+      : "Igiciro: " + amount.toLocaleString() + " RWF";
+}
+
+document.getElementById("advertiserCountry")
+.addEventListener("change", updateAdPrice);
+
+document.getElementById("adDuration")
+.addEventListener("change", updateAdPrice);
+
+// REQUEST RESULTS
+
+function showResult(elementId, data, fallbackAmount) {
+  const result = document.getElementById(elementId);
+
+  result.replaceChildren();
+
+  const lines = [
+    "Reference: " + (data.reference || "Pending"),
+    "Amount: " + (data.amount ?? fallbackAmount),
+    "Currency: " + (data.currency || "RWF"),
+    "Status: " + (data.status || data.paymentStatus || "PENDING"),
+    data.paymentInstructions || 
+      "Payment instructions are pending administrator confirmation."
+  ];
+
+  lines.forEach(line => {
+    const p = document.createElement("p");
+    p.textContent = line;
+    result.appendChild(p);
+  });
+
+  result.classList.remove("hidden");
+}
+
+// SUBMIT REQUEST
+
+async function submitRequest(
+  endpoint,
+  payload,
+  resultId,
+  buttonId,
+  fallbackAmount
+) {
+  const button = document.getElementById(buttonId);
+  const result = document.getElementById(resultId);
+  const original = button.textContent;
+
+  button.disabled = true;
+  button.textContent = t("sending");
+  result.classList.add("hidden");
+
+  try {
+    const response = await fetch(API_URL + endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        ...payload,
+        language: currentLanguage
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.success === false) {
+      throw new Error(
+        data.error || data.message || "Request failed"
+      );
+    }
+
+    showResult(resultId, data, fallbackAmount);
+
+    alert(t("thankYou"));
+
+  } catch (error) {
+    result.textContent = t("error");
+    result.classList.remove("hidden");
+    console.error(error);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
+
+// ADVERTISING FORM
+
+document.getElementById("advertiserForm")
+.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const country =
+    document.getElementById("advertiserCountry").value;
+
+  const duration =
+    document.getElementById("adDuration").value;
+
+  const amount =
+    getAdvertisingAmount(country, duration);
+
+  const workerDuration =
+    getWorkerDuration(duration);
+
+  if (!workerDuration || amount <= 0) {
+    alert("Invalid advertising plan.");
+    return;
+  }
+
+  submitRequest(
+    "/advertising/register",
+    {
+      name:
+        document.getElementById("advertiserName").value.trim(),
+
+      phone:
+        document.getElementById("advertiserPhone").value.trim(),
+
+      business:
+        document.getElementById("businessName").value.trim(),
+
+      email:
+        document.getElementById("advertiserEmail").value.trim(),
+
+      country: country,
+
+      duration: workerDuration,
+
+      paymentMethod:
+        document.getElementById("adPaymentMethod").value,
+
+      amount: amount,
+
+      currency:
+        country === "International" ? "USD" : "RWF"
+    },
+    "advertiserResult",
+    "advertiserSubmit",
+    amount
+  );
+});
+
+// BONOMA FORM
+
+document.getElementById("bonomaForm")
+.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  submitRequest(
+    "/bonoma/request",
+    {
+      name:
+        document.getElementById("bonomaName").value.trim(),
+
+      phone:
+        document.getElementById("bonomaPhone").value.trim(),
+
+      email:
+        document.getElementById("bonomaEmail").value.trim(),
+
+      question:
+        document.getElementById("bonomaDetails").value.trim(),
+
+      paymentMethod:
+        document.getElementById("bonomaPaymentMethod").value,
+
+      amount: 200,
+
+      currency: "RWF"
+    },
+    "bonomaResult",
+    "bonomaSubmit",
+    200
+  );
+});
+
+updateAdPrice();
+  
 
 // ==========================================
 // REQUEST RESULTS
