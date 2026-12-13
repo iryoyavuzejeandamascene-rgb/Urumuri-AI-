@@ -1182,6 +1182,7 @@ pendingNote:"طلبك في انتظار التحقق."
 // 6. APPLY LANGUAGE TO ALL VISIBLE TEXT
 // =====================================================
 
+
 function applyTranslations() {
 
   const t = translations[currentLanguage];
@@ -1189,56 +1190,148 @@ function applyTranslations() {
   if (!t) return;
 
   document.documentElement.lang = currentLanguage;
-
   document.documentElement.dir =
     currentLanguage === "ar" ? "rtl" : "ltr";
 
-  document.querySelectorAll("[data-i18n]").forEach(element => {
+  const textMap = {
+    tagline: "tagline",
+    welcomeTitle: "welcome",
+    welcomeText: "welcomeText",
+    categoryTitle: "category",
+    chatTitle: "chat",
+    sendBtn: "send",
+    clearChatBtn: "clear",
+    savedChatsLabel: "saved",
+    adDisplayTitle: "adDisplayTitle",
+    adDisplay: "adDisplay",
+    adPriceTitle: "adPriceTitle",
+    priceDay1: "day1",
+    priceDay7: "days7",
+    priceDay30: "days30",
+    priceNote: "priceNote",
+    advertisingTitle: "advertising",
+    bonomaTitle: "bonoma",
+    advertisingDescription: "adDescription",
+    bonomaDescription: "bonomaDescription",
+    advertisingOpenBtn: "adOpen",
+    bonomaOpenBtn: "bonomaOpen",
+    adBackBtn: "back",
+    bonomaBackBtn: "back",
+    adFormTitle: "adFormTitle",
+    adFormDescription: "adFormDescription",
+    labelAdBusinessName: "adBusinessLabel",
+    labelAdContactName: "nameLabel",
+    labelAdEmail: "emailLabel",
+    labelAdPhone: "phoneLabel",
+    labelAdTitle: "adTitleLabel",
+    labelAdMessage: "adMessageLabel",
+    labelAdDuration: "durationLabel",
+    labelAdCountry: "countryLabel",
+    labelAdPaymentMethod: "paymentMethodLabel",
+    adSubmitBtn: "adSubmit",
+    bonomaFormTitle: "bonomaFormTitle",
+    bonomaFormDescription: "bonomaFormDescription",
+    labelBonomaName: "nameLabel",
+    labelBonomaPhone: "phoneLabel",
+    labelBonomaReason: "bonomaReasonLabel",
+    labelBonomaPaymentMethod: "paymentMethodLabel",
+    bonomaSubmitBtn: "bonomaSubmit",
+    footerText: "tagline"
+  };
 
-    const key = element.getAttribute("data-i18n");
-
-    if (t[key] !== undefined) {
+  Object.entries(textMap).forEach(([id, key]) => {
+    const element = document.getElementById(id);
+    if (element && t[key] !== undefined) {
       element.textContent = t[key];
     }
-
   });
 
-  document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+  // Language title
+  const languageTitle = document.getElementById("languageTitle");
+  if (languageTitle) languageTitle.textContent = t.languageTitle;
 
-    const key = element.getAttribute("data-i18n-placeholder");
+  // Category buttons
+  document.querySelectorAll(".category-btn").forEach(button => {
+    const category = button.dataset.category;
 
-    if (t[key] !== undefined) {
-      element.placeholder = t[key];
+    if (category === "EDUCATION") {
+      button.textContent = t.education;
+    } else if (category === "UBUCURUZI") {
+      button.textContent = t.business;
+    } else if (category === "UBUVUZI") {
+      button.textContent = t.health;
     }
-
   });
 
-  document.querySelectorAll("[data-language]").forEach(button => {
+  // Chat placeholder
+  const input = document.getElementById("userMessage");
+  if (input) input.placeholder = t.placeholder;
 
+  // Advertisement message placeholder
+  const adMessage = document.getElementById("adMessage");
+  if (adMessage) adMessage.placeholder = t.adMessagePlaceholder;
+
+  // Duration options
+  const duration = document.getElementById("adDuration");
+  if (duration) {
+    duration.options[0].text = t.chooseDuration;
+    duration.options[1].text = t.day1;
+    duration.options[2].text = t.days7;
+    duration.options[3].text = t.days30;
+  }
+
+  // Country options
+  const country = document.getElementById("adCountry");
+  if (country) {
+    country.options[0].text = t.rwanda;
+    country.options[1].text = t.international;
+  }
+
+  // Payment options
+  ["adPaymentMethod", "bonomaPaymentMethod"].forEach(id => {
+    const select = document.getElementById(id);
+
+    if (select) {
+      select.options[0].text = t.choosePayment;
+      select.options[1].text = t.mtn;
+      select.options[2].text = t.airtel;
+    }
+  });
+
+  // BONOMA price
+  const bonomaPrice = document.getElementById("bonomaPrice");
+  if (bonomaPrice) {
+    bonomaPrice.textContent = t.bonomaPriceLabel + " 200 RWF";
+  }
+
+  // Advertising payment note
+  const adNote = document.getElementById("adPaymentNote");
+  if (adNote) adNote.textContent = t.adPaymentNote;
+
+  // BONOMA payment note
+  const bonomaNote = document.getElementById("bonomaPaymentNote");
+  if (bonomaNote) bonomaNote.textContent = t.bonomaPaymentNote;
+
+  // Advertising price preview
+  updateAdPrice();
+
+  // Language buttons
+  document.querySelectorAll("[data-language]").forEach(button => {
     button.classList.toggle(
       "active",
       button.dataset.language === currentLanguage
     );
-
   });
 
-  const firstMessage = document.getElementById("firstMessage");
+  // Saved conversations
+  updateSavedChats();
 
-  if (firstMessage && chatHistory.length === 0) {
-    firstMessage.textContent = t.first;
+  // Initial chat message
+  if (chatHistory.length === 0) {
+    renderChat();
   }
-
-  const bonomaPrice = document.getElementById("bonomaPrice");
-
-  if (bonomaPrice) {
-    const priceText = bonomaPrice.querySelector("[data-i18n]");
-
-    if (priceText) {
-      priceText.textContent = t.bonomaPriceLabel;
     }
-  }
-
-}
+    
 
 // =====================================================
 // 7. CHANGE LANGUAGE
