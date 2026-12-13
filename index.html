@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="rw">
 <head>
@@ -5,295 +6,1340 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Urumuri AI - Ubumenyi mu burezi, ubucuruzi n'ubuvuzi.">
 <title>URUMURI AI</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#07152f,#171044,#081d3a);min-height:100vh}
-header{text-align:center;padding:24px 15px;background:rgba(4,12,35,.88);border-bottom:1px solid #d6a940}
-.logo{font-size:42px}header h1{color:#f3c75b;margin:8px 0}header p{margin:5px 0}
-.language-area{text-align:center;padding:12px}
-select,input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #b9a15c;background:#fff;color:#111827;font-size:15px;margin:7px 0}
-.language-area select{max-width:240px}
-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px}
-button{border:0;border-radius:8px;padding:12px 16px;background:#d6a940;color:#10172b;font-weight:bold;cursor:pointer}
-button:hover{background:#f3c75b}button:disabled{opacity:.6;cursor:not-allowed}
-nav button{flex:1 1 40%;min-height:45px}
-.container{width:94%;max-width:900px;margin:15px auto}
-.card{background:rgba(12,25,58,.94);border:1px solid rgba(214,169,64,.65);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
-h2,h3{color:#f3c75b}.welcome{text-align:center;line-height:1.6}
-.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
-.category{background:#132d55;color:#fff;border:1px solid #d6a940;min-height:100px}
-.category.active{background:#d6a940;color:#10172b}
-.category small{display:block;margin-top:7px;font-weight:normal}
-.page{display:none}.page.active{display:block}
-#chatMessages{min-height:100px;max-height:380px;overflow-y:auto;padding:10px;background:#07152f;border-radius:8px;margin:12px 0}
-.message{padding:11px;border-radius:9px;margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
-.user-message{background:#174b70;text-align:right}.ai-message{background:#25345a}
-.result{padding:12px;margin-top:12px;border-radius:8px;background:#102b43;overflow-wrap:anywhere}
-.submit-button{width:100%;margin-top:10px}.hidden{display:none!important}
-.price-card{background:#132d55;border:1px solid #d6a940;border-radius:10px;padding:12px;margin:10px 0}
-.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.price-grid .price-card{text-align:center}
-.service-price{font-size:18px;color:#f3c75b;font-weight:bold}
-.muted{color:#cbd5e1;font-size:13px}
-footer{text-align:center;padding:22px 10px;color:#d8d8e8;font-size:13px}
-[dir="rtl"]{text-align:right}[dir="rtl"] .user-message{text-align:left}
-@media(max-width:600px){.categories,.price-grid{grid-template-columns:1fr}nav button{flex:1 1 40%}}
+
+:root{
+--navy:#071329;
+--blue:#102c55;
+--purple:#34245f;
+--gold:#f5c451;
+--white:#fff;
+--muted:#c6d2e4;
+--panel:#10213d;
+--border:#294467;
+}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(140deg,#061225,#101d3b,#21183e);
+color:var(--white);
+min-height:100vh;
+}
+
+header{
+background:#071329;
+border-bottom:2px solid var(--gold);
+padding:14px 16px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+flex-wrap:wrap;
+}
+
+.brand{display:flex;align-items:center;gap:10px}
+.logo{font-size:35px}
+.brand h1{margin:0;color:var(--gold);font-size:22px}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+
+#languageSelect{
+background:#142b4b;
+color:white;
+border:1px solid var(--gold);
+border-radius:8px;
+padding:10px;
+max-width:150px;
+}
+
+main{width:100%;max-width:1150px;margin:auto;padding:16px}
+.page-section{display:none}
+#homePage{display:block}
+
+.welcome{text-align:center;padding:24px 12px}
+.welcome h2{color:var(--gold);font-size:27px;margin:5px 0 10px}
+.welcome p{color:var(--muted);line-height:1.6;margin:auto;max-width:700px}
+
+.category-title{text-align:center;color:var(--gold);margin:14px 0 10px}
+
+.categories{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:8px;
+margin-bottom:18px;
+}
+
+.category-btn{
+background:linear-gradient(135deg,#173b68,#34245f);
+color:white;
+border:1px solid var(--gold);
+border-radius:10px;
+padding:14px 4px;
+font-weight:bold;
+font-size:13px;
+cursor:pointer;
+min-width:0;
+}
+
+.category-btn.active{background:var(--gold);color:#071329}
+
+.content-grid{
+display:grid;
+grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);
+gap:14px;
+align-items:start;
+}
+
+.panel{
+background:rgba(16,33,61,.96);
+border:1px solid var(--border);
+border-radius:14px;
+padding:16px;
+margin-bottom:15px;
+min-width:0;
+}
+
+.panel h3{color:var(--gold);margin:0 0 14px}
+
+.chat-panel{min-height:440px}
+
+.message-list{
+height:340px;
+overflow-y:auto;
+background:#07172e;
+border:1px solid var(--border);
+border-radius:10px;
+padding:12px;
+margin-bottom:12px;
+}
+
+.message{
+padding:10px 12px;
+border-radius:10px;
+margin:8px 0;
+line-height:1.5;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+
+.message.user{background:#214d7d;margin-left:12%}
+.message.bot{background:#29234f;margin-right:8%}
+
+.chat-input-area{display:flex;gap:8px}
+
+#userMessage{
+flex:1;
+min-width:0;
+resize:vertical;
+min-height:48px;
+max-height:130px;
+background:#07172e;
+color:white;
+border:1px solid #456080;
+border-radius:9px;
+padding:12px;
+font-size:15px;
+}
+
+button{cursor:pointer}
+
+.primary-btn{
+background:var(--gold);
+color:#071329;
+border:0;
+border-radius:9px;
+padding:12px 16px;
+font-weight:bold;
+}
+
+.primary-btn:disabled{opacity:.6;cursor:wait}
+
+.secondary-btn{
+background:#183c68;
+color:white;
+border:1px solid var(--gold);
+border-radius:9px;
+padding:10px 13px;
+font-weight:bold;
+}
+
+.chat-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+#savedChats{
+width:100%;
+margin-top:10px;
+background:#07172e;
+color:white;
+border:1px solid var(--border);
+border-radius:8px;
+padding:10px;
+}
+
+.ad-display{
+min-height:115px;
+background:#07172e;
+border:1px dashed var(--gold);
+border-radius:10px;
+padding:14px;
+text-align:center;
+color:var(--muted);
+display:flex;
+align-items:center;
+justify-content:center;
+overflow-wrap:anywhere;
+}
+
+.price-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+
+.price-item{
+background:#0a1930;
+border:1px solid var(--border);
+padding:10px;
+border-radius:9px;
+text-align:center;
+}
+
+.price-item strong{display:block;color:var(--gold);margin-top:5px}
+
+.action-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+
+.action-card{
+background:linear-gradient(135deg,#173b68,#34245f);
+border:1px solid var(--gold);
+border-radius:12px;
+padding:17px;
+text-align:center;
+}
+
+.action-card h3{color:var(--gold)}
+.action-card p{color:var(--muted);font-size:13px;line-height:1.5}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{color:var(--muted);font-size:14px}
+
+.field input,.field select,.field textarea{
+width:100%;
+background:#07172e;
+color:white;
+border:1px solid #456080;
+border-radius:8px;
+padding:12px;
+font-size:15px;
+}
+
+.field textarea{min-height:95px;resize:vertical}
+
+.status-box{
+margin-top:14px;
+padding:12px;
+background:#07172e;
+border:1px solid var(--border);
+border-radius:9px;
+line-height:1.6;
+overflow-wrap:anywhere;
+}
+
+.status-box:empty{display:none}
+.payment-note{color:var(--muted);font-size:13px;line-height:1.6}
+.back-btn{margin-bottom:14px}
+
+footer{
+text-align:center;
+color:var(--muted);
+font-size:12px;
+padding:22px 10px;
+border-top:1px solid var(--border);
+margin-top:20px;
+}
+
+[dir="rtl"]{text-align:right}
+[dir="rtl"] .message.user{margin-left:0;margin-right:12%}
+[dir="rtl"] .message.bot{margin-right:0;margin-left:8%}
+
+@media(max-width:700px){
+main{padding:10px}
+.content-grid{grid-template-columns:1fr}
+.chat-panel{min-height:400px}
+.message-list{height:310px}
+.category-btn{font-size:11px;padding:13px 2px}
+.form-grid{grid-template-columns:1fr}
+.field.full{grid-column:auto}
+.welcome h2{font-size:23px}
+}
+
+@media(max-width:380px){
+header{padding:10px}
+.brand h1{font-size:18px}
+.logo{font-size:29px}
+#languageSelect{max-width:125px;font-size:12px}
+.action-cards{gap:7px}
+.action-card{padding:11px}
+}
 </style>
 </head>
-<body>
-<header>
-  <div class="logo">☀️</div>
-  <h1>URUMURI AI</h1>
-  <p id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
-</header>
 
-<div class="language-area">
-  <label id="languageLabel" for="languageSelect">Hitamo ururimi:</label>
-  <select id="languageSelect">
-    <option value="rw">Kinyarwanda</option><option value="en">English</option>
-    <option value="fr">Français</option><option value="sw">Kiswahili</option>
-    <option value="ar">العربية</option>
-  </select>
+<body>
+
+<header>
+<div class="brand">
+<div class="logo">☀️</div>
+<div>
+<h1>URUMURI AI</h1>
+<small id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</small>
+</div>
 </div>
 
-<nav>
-  <button onclick="showPage('home')" id="navHome">Ahabanza</button>
-  <button onclick="showPage('advertising')" id="navAds">Kwamamaza</button>
-  <button onclick="showPage('bonoma')" id="navBonoma">BONOMA</button>
-  <button onclick="showPage('chat')" id="navChat">Uruganiriro</button>
-</nav>
+<select id="languageSelect" aria-label="Hitamo ururimi">
+<option value="rw">Kinyarwanda</option>
+<option value="en">English</option>
+<option value="fr">Français</option>
+<option value="sw">Kiswahili</option>
+<option value="ar">العربية</option>
+</select>
+</header>
 
-<main class="container">
-<section id="home" class="page active">
-  <div class="card welcome">
-    <h2 id="welcomeTitle">Murakaza neza kuri Urumuri AI!</h2>
-    <p id="welcomeText">Hitamo serivisi ushaka gukoresha cyangwa utangire kuganira na Urumuri AI.</p>
-    <h3 id="servicesHeading">Serivisi zacu n'ibiciro</h3>
-    <div class="categories">
-      <button class="category" id="educationButton" onclick="openCategory('EDUCATION')">📚 EDUCATION<small id="educationPrice">Igiciro: reba ibisobanuro</small></button>
-      <button class="category" id="businessButton" onclick="openCategory('UBUCURUZI')">💼 UBUCURUZI<small id="businessPrice">Igiciro: reba ibisobanuro</small></button>
-      <button class="category" id="healthButton" onclick="openCategory('UBUVUZI')">🩺 UBUVUZI<small id="healthPrice">Igiciro: reba ibisobanuro</small></button>
-    </div>
-    <p class="muted" id="servicePriceNote">Ibiciro by'izi serivisi bigaragazwa n'ubuyobozi bwa Urumuri AI.</p>
-    <button onclick="showPage('chat')" id="startChat">🤖 Ganira na Urumuri AI</button>
-  </div>
-  <div class="card welcome">
-    <h3 id="thanksHeading">Turabashimira!</h3>
-    <p id="thanksText">Murakoze gushyigikira Urumuri AI. Ubufatanye bwanyu budufasha gukomeza gutera imbere.</p>
-  </div>
+<main>
+
+<section id="homePage" class="page-section">
+
+<div class="welcome">
+<h2 id="welcomeTitle">Murakaza neza kuri Urumuri AI</h2>
+<p id="welcomeText">
+Ubumenyi mu burezi, ubucuruzi n'ubuvuzi.
+Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.
+</p>
+</div>
+
+<h3 class="category-title" id="categoryTitle">Hitamo icyiciro</h3>
+
+<div class="categories">
+<button class="category-btn active" data-category="EDUCATION" onclick="openCategory('EDUCATION',this)">EDUCATION</button>
+<button class="category-btn" data-category="UBUCURUZI" onclick="openCategory('UBUCURUZI',this)">UBUCURUZI</button>
+<button class="category-btn" data-category="UBUVUZI" onclick="openCategory('UBUVUZI',this)">UBUVUZI</button>
+</div>
+
+<div class="content-grid">
+
+<section class="panel chat-panel">
+<h3 id="chatTitle">☀️ Uruganiriro — Ganira na AI</h3>
+
+<div id="messageList" class="message-list" aria-live="polite">
+<div class="message bot" id="firstMessage">
+Murakaza neza! Andika ikibazo cyawe hano.
+</div>
+</div>
+
+<div class="chat-input-area">
+<textarea id="userMessage" placeholder="Andika ikibazo cyawe..." aria-label="Andika ikibazo cyawe"></textarea>
+<button class="primary-btn" id="sendBtn" onclick="sendMessage()">Ohereza</button>
+</div>
+
+<div class="chat-tools">
+<button class="secondary-btn" id="clearChatBtn" onclick="clearChat()">Siba uruganiriro</button>
+</div>
+
+<label for="savedChats" id="savedChatsLabel" class="payment-note">Ibiganiro wabikije</label>
+<select id="savedChats" onchange="loadSavedChat(this.value)">
+<option value="">Ibiganiro wabikije</option>
+</select>
+
+  </section>
+                                                                                                     
+<!-- SIDEBAR -->
+<aside>
+
+<section class="panel">
+<h3 id="adDisplayTitle">📢 Amatangazo</h3>
+
+<div class="ad-display" id="adDisplay">
+Amatangazo yemejwe na Urumuri AI azajya agaragara hano.
+</div>
 </section>
 
-<section id="chat" class="page">
-  <div class="card">
-    <h2 id="chatTitle">🤖 Uruganiriro rwa Urumuri AI</h2>
-    <p id="categoryLabel">Icyiciro wahisemo:</p>
-    <strong id="selectedCategory">Rusange</strong>
-    <div id="chatMessages"><div class="message ai-message" id="firstMessage">Murakaza neza! Baza ikibazo cyawe.</div></div>
-    <textarea id="userQuestion" rows="3" placeholder="Andika ikibazo cyawe hano..."></textarea>
-    <button class="submit-button" id="sendButton" onclick="sendMessage()">Ohereza</button>
-    <button class="submit-button" id="clearChatButton" onclick="clearChat()">Siba ibiganiro</button>
-    <div id="savedChats"></div>
-  </div>
+<section class="panel">
+<h3 id="adPriceTitle">💰 Ibiciro byo kwamamaza</h3>
+
+<div class="price-list">
+
+<div class="price-item">
+Umunsi 1
+<strong>500 RWF</strong>
+<strong>$5</strong>
+</div>
+
+<div class="price-item">
+Iminsi 7
+<strong>3,000 RWF</strong>
+<strong>$30</strong>
+</div>
+
+<div class="price-item">
+Iminsi 30
+<strong>12,000 RWF</strong>
+<strong>$120</strong>
+</div>
+
+</div>
+
+<p class="payment-note">
+Ibiciro bya mbere ni ibya Rwanda.
+Ibya kabiri ni ibya International.
+</p>
 </section>
 
-<section id="advertising" class="page">
-  <div class="card">
-    <h2 id="adsTitle">Kwamamaza kuri Urumuri AI</h2>
-    <p id="adsDescription">Hitamo igihugu n'igihe cyo kwamamaza. Igiciro kirahinduka bitewe n'ibyo uhisemo.</p>
-    <h3>🇷🇼 Kwamamaza mu Rwanda</h3>
-    <div class="price-grid">
-      <div class="price-card"><strong>Umunsi 1</strong><p>500 RWF</p></div>
-      <div class="price-card"><strong>Iminsi 7</strong><p>3,000 RWF</p></div>
-      <div class="price-card"><strong>Iminsi 30</strong><p>12,000 RWF</p></div>
-    </div>
-    <h3>🌍 INTERNATIONAL ADVERTISING</h3>
-    <div class="price-grid">
-      <div class="price-card"><strong>1 Day</strong><p>$5 USD</p></div>
-      <div class="price-card"><strong>7 Days</strong><p>$30 USD</p></div>
-      <div class="price-card"><strong>30 Days</strong><p>$120 USD</p></div>
-    </div>
-    <h3 id="advertiserFormTitle">Saba kwamamaza</h3>
-    <form id="advertiserForm">
-      <input id="advertiserName" required maxlength="100" placeholder="Amazina yawe">
-      <input id="advertiserPhone" required maxlength="30" type="tel" placeholder="Numero ya telefone">
-      <input id="businessName" required maxlength="150" placeholder="Izina ry'ubucuruzi">
-      <input id="advertiserEmail" type="email" required maxlength="150" placeholder="Email">
-      <select id="advertiserCountry" required>
-        <option value="Rwanda">Rwanda</option><option value="International">International</option>
-      </select>
-      <select id="adDuration" required>
-        <option value="1">Umunsi 1</option><option value="7">Iminsi 7</option><option value="30">Iminsi 30</option>
-      </select>
-      <div id="selectedAdPrice" class="result">Igiciro: 500 RWF</div>
-      <select id="adPaymentMethod" required>
-        <option value="MTN_MOMO">MTN MoMo</option><option value="AIRTEL_MONEY">Airtel Money</option>
-      </select>
-      <button class="submit-button" type="submit" id="advertiserSubmit">Ohereza ubusabe</button>
-    </form>
-    <div id="advertiserResult" class="result hidden" aria-live="polite"></div>
-  </div>
+</aside>
+</div>
+
+<!-- KWAMAMAZA NA BONOMA -->
+<div class="action-cards">
+
+<div class="action-card">
+<h3 id="advertisingTitle">📢 KWAMAMAZA</h3>
+
+<p>
+Andikisha itangazo ryawe kuri Urumuri AI.
+Rizabanza gusuzumwa na Admin mbere yo kugaragara.
+</p>
+
+<button type="button"
+class="primary-btn"
+style="width:100%"
+onclick="openPage('advertisingPage')">
+Tangira kwamamaza
+</button>
+</div>
+
+<div class="action-card">
+<h3 id="bonomaTitle">🎁 BONOMA</h3>
+
+<p>
+Ohereza ubusabe bwawe bwa BONOMA.
+Amafaranga asabwa ni 200 RWF.
+</p>
+
+<button type="button"
+class="secondary-btn"
+style="width:100%"
+onclick="openPage('bonomaPage')">
+Saba BONOMA
+</button>
+</div>
+
+</div>
 </section>
 
-<section id="bonoma" class="page">
-  <div class="card">
-    <h2 id="bonomaTitle">BONOMA / PREMIUM ACCESS</h2>
-    <p id="bonomaDescription">Saba ibisobanuro cyangwa serivisi y'inyongera ya BONOMA.</p>
-    <div class="price-card"><h3 id="bonomaPrice">Igiciro: 200 RWF</h3><p>BONOMA Premium Access</p></div>
-    <form id="bonomaForm">
-      <input id="bonomaName" required maxlength="100" placeholder="Amazina yawe">
-      <input id="bonomaPhone" required maxlength="30" type="tel" placeholder="Numero ya telefone">
-      <input id="bonomaEmail" type="email" maxlength="150" placeholder="Email (si ngombwa)">
-      <textarea id="bonomaDetails" rows="4" required maxlength="2000" placeholder="Sobanura ibyo ukeneye"></textarea>
-      <select id="bonomaPaymentMethod" required>
-        <option value="MTN_MOMO">MTN MoMo</option><option value="AIRTEL_MONEY">Airtel Money</option>
-      </select>
-      <button class="submit-button" type="submit" id="bonomaSubmit">Ohereza ubusabe</button>
-    </form>
-    <div id="bonomaResult" class="result hidden" aria-live="polite"></div>
-  </div>
+<!-- URUPAPURO RWO KWAMAMAZA -->
+<section id="advertisingPage" class="page-section">
+
+<button type="button"
+class="secondary-btn back-btn"
+onclick="openPage('homePage')">
+← Subira Ahabanza
+</button>
+
+<section class="panel">
+
+<h3>📢 Andikisha itangazo ryawe</h3>
+
+<p class="payment-note">
+Uzuza amakuru yose asabwa.
+Ubusabe bwawe buzabanza kugenzurwa na Admin
+mbere yo gutangazwa.
+</p>
+
+<form id="advertisingForm">
+
+<div class="form-grid">
+
+<div class="field">
+<label for="adBusinessName">Izina ry'ubucuruzi cyangwa ikigo</label>
+<input id="adBusinessName" name="businessName"
+type="text" maxlength="160" required>
+</div>
+
+<div class="field">
+<label for="adContactName">Amazina yawe</label>
+<input id="adContactName" name="contactName"
+type="text" maxlength="120" required>
+</div>
+
+<div class="field">
+<label for="adEmail">Email</label>
+<input id="adEmail" name="email"
+type="email" maxlength="150">
+</div>
+
+<div class="field">
+<label for="adPhone">Telefoni yawe</label>
+<input id="adPhone" name="phone"
+type="tel" maxlength="40" required>
+</div>
+
+<div class="field full">
+<label for="adTitle">Umutwe w'itangazo</label>
+<input id="adTitle" name="title"
+type="text" maxlength="150" required>
+</div>
+
+<div class="field full">
+<label for="adMessage">Andika itangazo ryawe</label>
+<textarea id="adMessage" name="message"
+maxlength="1000"
+placeholder="Andika ibisobanuro by'itangazo ryawe..."
+required></textarea>
+</div>
+
+<div class="field">
+<label for="adDuration">Igihe cyo kwamamaza</label>
+<select id="adDuration" name="duration" required>
+<option value="">Hitamo igihe</option>
+<option value="1">Umunsi 1</option>
+<option value="7">Iminsi 7</option>
+<option value="30">Iminsi 30</option>
+</select>
+</div>
+
+<div class="field">
+<label for="adCountry">Igihugu</label>
+<select id="adCountry" name="country" required>
+<option value="Rwanda">Rwanda</option>
+<option value="International">International</option>
+</select>
+</div>
+
+<div class="field full">
+<label for="adPaymentMethod">Uburyo bwo kwishyura</label>
+<select id="adPaymentMethod" name="paymentMethod" required>
+<option value="">Hitamo uburyo</option>
+<option value="MTN_MOMO">MTN Mobile Money</option>
+<option value="AIRTEL_MONEY">Airtel Money</option>
+</select>
+</div>
+
+</div>
+
+<div class="status-box" id="adPricePreview">
+Hitamo igihe n'igihugu kugira ngo ubone igiciro.
+</div>
+
+<p class="payment-note">
+Ubusabe bwawe buzabanza kugenzurwa na Admin.
+Nimero z'ibanga zo kwishyuriraho ntizigaragara
+ku rubuga rusange.
+</p>
+
+<button type="submit" class="primary-btn" id="adSubmitBtn">
+Ohereza itangazo
+</button>
+
+<div class="status-box" id="adStatus" aria-live="polite"></div>
+
+</form>
 </section>
-</main>
+</section>
 
-<footer><p>☀️ URUMURI AI</p><p id="footerText">Murakoze gukoresha Urumuri AI!</p></footer>
+<!-- URUPAPURO RWA BONOMA -->
+<section id="bonomaPage" class="page-section">
 
+<button type="button"
+class="secondary-btn back-btn"
+onclick="openPage('homePage')">
+← Subira Ahabanza
+</button>
+
+<section class="panel">
+
+<h3>🎁 Saba BONOMA</h3>
+
+<p class="payment-note">
+Uzuza amakuru asabwa kugira ngo wohereze
+ubusabe bwawe bwa BONOMA.
+</p>
+
+<form id="bonomaForm">
+
+<div class="form-grid">
+
+<div class="field">
+<label for="bonomaName">Amazina yawe</label>
+<input id="bonomaName" name="name"
+type="text" maxlength="120" required>
+</div>
+
+<div class="field">
+<label for="bonomaPhone">Telefoni yawe</label>
+<input id="bonomaPhone" name="phone"
+type="tel" maxlength="50" required>
+</div>
+
+<div class="field full">
+<label for="bonomaReason">Icyo usaba muri BONOMA</label>
+<textarea id="bonomaReason" name="reason"
+maxlength="2000" required></textarea>
+</div>
+
+<div class="field full">
+<label for="bonomaPaymentMethod">Uburyo bwo kwishyura</label>
+<select id="bonomaPaymentMethod"
+name="paymentMethod" required>
+<option value="">Hitamo uburyo</option>
+<option value="MTN_MOMO">MTN Mobile Money</option>
+<option value="AIRTEL_MONEY">Airtel Money</option>
+</select>
+</div>
+
+</div>
+
+<div class="status-box">
+Amafaranga ya BONOMA:
+<strong>200 RWF</strong>
+</div>
+
+<p class="payment-note">
+Ubusabe buzabanza kwemezwa na Admin.
+Nta nimero z'ibanga zo kwishyuriraho
+zizagaragara ku mugaragaro.
+</p>
+
+<button type="submit" class="primary-btn" id="bonomaSubmitBtn">
+Ohereza ubusabe
+</button>
+
+<div class="status-box" id="bonomaStatus" aria-live="polite"></div>
+
+</form>
+</section>
+</section>
+
+<!-- FOOTER -->
+<footer>
+☀️ URUMURI AI
+<p>Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
+  </footer>
+  
 <script>
 "use strict";
-const API_URL="https://black-bread-af3e.iryoyavuzejeandamascene.workers.dev";
-const CHAT_STORAGE_KEY="urumuri_ai_chat_history";
-let currentLanguage="rw";
-let selectedCategory="Rusange";
 
-const translations={
-rw:{tagline:"Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.",languageLabel:"Hitamo ururimi:",navHome:"Ahabanza",navAds:"Kwamamaza",navBonoma:"BONOMA",navChat:"Uruganiriro",welcomeTitle:"Murakaza neza kuri Urumuri AI!",welcomeText:"Hitamo serivisi ushaka gukoresha cyangwa utangire kuganira na Urumuri AI.",servicesHeading:"Serivisi zacu n'ibiciro",servicePriceNote:"Ibiciro by'izi serivisi bigaragazwa n'ubuyobozi bwa Urumuri AI.",startChat:"🤖 Ganira na Urumuri AI",chatTitle:"🤖 Uruganiriro rwa Urumuri AI",categoryLabel:"Icyiciro wahisemo:",firstMessage:"Murakaza neza! Baza ikibazo cyawe.",questionPlaceholder:"Andika ikibazo cyawe hano...",sendButton:"Ohereza",clearChat:"Siba ibiganiro",education:"Uburezi",business:"Ubucuruzi",health:"Ubuvuzi",general:"Rusange",adsTitle:"Kwamamaza kuri Urumuri AI",adsDescription:"Hitamo igihugu n'igihe cyo kwamamaza. Igiciro kirahinduka bitewe n'ibyo uhisemo.",advertiserFormTitle:"Saba kwamamaza",bonomaTitle:"BONOMA / PREMIUM ACCESS",bonomaDescription:"Saba ibisobanuro cyangwa serivisi y'inyongera ya BONOMA.",bonomaPrice:"Igiciro: 200 RWF",name:"Amazina yawe",phone:"Numero ya telefone",businessName:"Izina ry'ubucuruzi",email:"Email",details:"Sobanura ibyo ukeneye",day1:"Umunsi 1",day7:"Iminsi 7",day30:"Iminsi 30",mtn:"MTN MoMo",airtel:"Airtel Money",submit:"Ohereza ubusabe",sending:"Birimo koherezwa...",error:"Habaye ikibazo. Ongera ugerageze.",paymentTitle:"Amabwiriza yo kwishyura",footerText:"Murakoze gukoresha Urumuri AI!",thanksHeading:"Turabashimira!",thanksText:"Murakoze gushyigikira Urumuri AI. Ubufatanye bwanyu budufasha gukomeza gutera imbere."},
-en:{tagline:"The light of knowledge, answers to your questions.",languageLabel:"Choose language:",navHome:"Home",navAds:"Advertising",navBonoma:"BONOMA",navChat:"Chat",welcomeTitle:"Welcome to Urumuri AI!",welcomeText:"Choose a service or start chatting with Urumuri AI.",servicesHeading:"Our services and prices",servicePriceNote:"Service prices are provided by Urumuri AI administration.",startChat:"🤖 Chat with Urumuri AI",chatTitle:"🤖 Urumuri AI Chat",categoryLabel:"Selected category:",firstMessage:"Welcome! Ask your question.",questionPlaceholder:"Type your question here...",sendButton:"Send",clearChat:"Clear conversations",education:"Education",business:"Business",health:"Health",general:"General",adsTitle:"Advertise on Urumuri AI",adsDescription:"Choose your country and advertising duration. The price updates automatically.",advertiserFormTitle:"Request advertising",bonomaTitle:"BONOMA / PREMIUM ACCESS",bonomaDescription:"Request additional BONOMA information or service.",bonomaPrice:"Price: 200 RWF",name:"Your name",phone:"Phone number",businessName:"Business name",email:"Email",details:"Describe what you need",day1:"1 day",day7:"7 days",day30:"30 days",mtn:"MTN MoMo",airtel:"Airtel Money",submit:"Submit request",sending:"Sending...",error:"An error occurred. Please try again.",paymentTitle:"Payment instructions",footerText:"Thank you for using Urumuri AI!",thanksHeading:"Thank you!",thanksText:"Thank you for supporting Urumuri AI. Your support helps us grow."},
-fr:{tagline:"La lumière du savoir, des réponses à vos questions.",languageLabel:"Choisissez la langue :",navHome:"Accueil",navAds:"Publicité",navBonoma:"BONOMA",navChat:"Discussion",welcomeTitle:"Bienvenue sur Urumuri AI !",welcomeText:"Choisissez un service ou commencez une discussion avec Urumuri AI.",servicesHeading:"Nos services et tarifs",servicePriceNote:"Les tarifs sont définis par l'administration Urumuri AI.",startChat:"🤖 Discuter avec Urumuri AI",chatTitle:"🤖 Discussion Urumuri AI",categoryLabel:"Catégorie choisie :",firstMessage:"Bienvenue ! Posez votre question.",questionPlaceholder:"Écrivez votre question ici...",sendButton:"Envoyer",clearChat:"Effacer les conversations",education:"Éducation",business:"Commerce",health:"Santé",general:"Général",adsTitle:"Publicité sur Urumuri AI",adsDescription:"Choisissez le pays et la durée. Le prix se met à jour automatiquement.",advertiserFormTitle:"Demander une publicité",bonomaTitle:"BONOMA / ACCÈS PREMIUM",bonomaDescription:"Demandez des informations ou un service BONOMA supplémentaire.",bonomaPrice:"Prix : 200 RWF",name:"Votre nom",phone:"Numéro de téléphone",businessName:"Nom de l'entreprise",email:"E-mail",details:"Décrivez votre besoin",day1:"1 jour",day7:"7 jours",day30:"30 jours",mtn:"MTN MoMo",airtel:"Airtel Money",submit:"Envoyer la demande",sending:"Envoi...",error:"Une erreur s'est produite. Réessayez.",paymentTitle:"Instructions de paiement",footerText:"Merci d'utiliser Urumuri AI !",thanksHeading:"Merci !",thanksText:"Merci de soutenir Urumuri AI. Votre soutien nous aide à progresser."},
-sw:{tagline:"Mwanga wa maarifa, majibu ya maswali yako.",languageLabel:"Chagua lugha:",navHome:"Nyumbani",navAds:"Matangazo",navBonoma:"BONOMA",navChat:"Mazungumzo",welcomeTitle:"Karibu Urumuri AI!",welcomeText:"Chagua huduma au anza kuzungumza na Urumuri AI.",servicesHeading:"Huduma zetu na bei",servicePriceNote:"Bei za huduma zinawekwa na usimamizi wa Urumuri AI.",startChat:"🤖 Zungumza na Urumuri AI",chatTitle:"🤖 Mazungumzo ya Urumuri AI",categoryLabel:"Huduma uliyochagua:",firstMessage:"Karibu! Uliza swali lako.",questionPlaceholder:"Andika swali lako hapa...",sendButton:"Tuma",clearChat:"Futa mazungumzo",education:"Elimu",business:"Biashara",health:"Afya",general:"Jumla",adsTitle:"Tangaza kwenye Urumuri AI",adsDescription:"Chagua nchi na muda wa tangazo. Bei itabadilika moja kwa moja.",advertiserFormTitle:"Omba kutangaza",bonomaTitle:"BONOMA / PREMIUM ACCESS",bonomaDescription:"Omba maelezo au huduma ya ziada ya BONOMA.",bonomaPrice:"Bei: 200 RWF",name:"Jina lako",phone:"Nambari ya simu",businessName:"Jina la biashara",email:"Barua pepe",details:"Eleza unachohitaji",day1:"Siku 1",day7:"Siku 7",day30:"Siku 30",mtn:"MTN MoMo",airtel:"Airtel Money",submit:"Tuma ombi",sending:"Inatuma...",error:"Hitilafu imetokea. Jaribu tena.",paymentTitle:"Maelekezo ya malipo",footerText:"Asante kwa kutumia Urumuri AI!",thanksHeading:"Asante!",thanksText:"Asante kwa kuunga mkono Urumuri AI."},
-ar:{tagline:"نور المعرفة وإجابات أسئلتك.",languageLabel:"اختر اللغة:",navHome:"الرئيسية",navAds:"الإعلانات",navBonoma:"BONOMA",navChat:"المحادثة",welcomeTitle:"مرحبًا بك في Urumuri AI!",welcomeText:"اختر خدمة أو ابدأ المحادثة مع Urumuri AI.",servicesHeading:"خدماتنا وأسعارنا",servicePriceNote:"تحدد إدارة Urumuri AI أسعار الخدمات.",startChat:"🤖 تحدث مع Urumuri AI",chatTitle:"🤖 محادثة Urumuri AI",categoryLabel:"الفئة المختارة:",firstMessage:"مرحبًا! اطرح سؤالك.",questionPlaceholder:"اكتب سؤالك هنا...",sendButton:"إرسال",clearChat:"مسح المحادثات",education:"التعليم",business:"التجارة",health:"الصحة",general:"عام",adsTitle:"الإعلان على Urumuri AI",adsDescription:"اختر البلد ومدة الإعلان. سيتغير السعر تلقائيًا.",advertiserFormTitle:"طلب إعلان",bonomaTitle:"BONOMA / الوصول المميز",bonomaDescription:"اطلب معلومات أو خدمة إضافية من BONOMA.",bonomaPrice:"السعر: 200 RWF",name:"اسمك",phone:"رقم الهاتف",businessName:"اسم النشاط التجاري",email:"البريد الإلكتروني",details:"اشرح ما تحتاج إليه",day1:"يوم واحد",day7:"7 أيام",day30:"30 يومًا",mtn:"MTN MoMo",airtel:"Airtel Money",submit:"إرسال الطلب",sending:"جارٍ الإرسال...",error:"حدث خطأ. حاول مرة أخرى.",paymentTitle:"تعليمات الدفع",footerText:"شكراً لاستخدام Urumuri AI!",thanksHeading:"شكراً لكم!",thanksText:"شكراً لدعمكم Urumuri AI."}
+// ============================================
+// URUMURI AI - CONFIGURATION
+// ============================================
+
+const WORKER_URL =
+"https://black-bread-af3e.iryoyavuzejeandamascene.workers.dev";
+
+let currentLanguage = "rw";
+let selectedCategory = "EDUCATION";
+let chatHistory = [];
+let sendingMessage = false;
+
+// ============================================
+// 1. INDIMI 5
+// ============================================
+
+const translations = {
+
+rw:{
+welcome:"Murakaza neza kuri Urumuri AI",
+welcomeText:"Ubumenyi mu burezi, ubucuruzi n'ubuvuzi. Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.",
+category:"Hitamo icyiciro",
+education:"UBUREZI",
+business:"UBUCURUZI",
+health:"UBUVUZI",
+chat:"☀️ Uruganiriro — Ganira na AI",
+first:"Murakaza neza! Andika ikibazo cyawe hano.",
+placeholder:"Andika ikibazo cyawe...",
+send:"Ohereza",
+clear:"Siba uruganiriro",
+saved:"Ibiganiro wabikije",
+advertising:"📢 KWAMAMAZA",
+bonoma:"🎁 BONOMA",
+back:"← Subira Ahabanza",
+thankyou:"Murakoze gukoresha Urumuri AI."
+},
+
+en:{
+welcome:"Welcome to Urumuri AI",
+welcomeText:"Knowledge in education, business and health. Ask your question and receive an answer in your selected language.",
+category:"Choose a category",
+education:"EDUCATION",
+business:"BUSINESS",
+health:"HEALTH",
+chat:"☀️ Chat with Urumuri AI",
+first:"Welcome! Write your question here.",
+placeholder:"Write your question here...",
+send:"Send",
+clear:"Clear conversation",
+saved:"Saved conversations",
+advertising:"📢 ADVERTISE",
+bonoma:"🎁 BONOMA",
+back:"← Back Home",
+thankyou:"Thank you for using Urumuri AI."
+},
+
+fr:{
+welcome:"Bienvenue sur Urumuri AI",
+welcomeText:"Des connaissances en éducation, commerce et santé. Posez votre question dans la langue choisie.",
+category:"Choisissez une catégorie",
+education:"ÉDUCATION",
+business:"COMMERCE",
+health:"SANTÉ",
+chat:"☀️ Discutez avec Urumuri AI",
+first:"Bienvenue ! Écrivez votre question ici.",
+placeholder:"Écrivez votre question ici...",
+send:"Envoyer",
+clear:"Effacer la conversation",
+saved:"Conversations enregistrées",
+advertising:"📢 PUBLICITÉ",
+bonoma:"🎁 BONOMA",
+back:"← Retour à l'accueil",
+thankyou:"Merci d'utiliser Urumuri AI."
+},
+
+sw:{
+welcome:"Karibu Urumuri AI",
+welcomeText:"Maarifa katika elimu, biashara na afya. Uliza swali lako kwa lugha uliyochagua.",
+category:"Chagua kundi",
+education:"ELIMU",
+business:"BIASHARA",
+health:"AFYA",
+chat:"☀️ Zungumza na Urumuri AI",
+first:"Karibu! Andika swali lako hapa.",
+placeholder:"Andika swali lako hapa...",
+send:"Tuma",
+clear:"Futa mazungumzo",
+saved:"Mazungumzo yaliyohifadhiwa",
+advertising:"📢 TANGAZA",
+bonoma:"🎁 BONOMA",
+back:"← Rudi nyumbani",
+thankyou:"Asante kwa kutumia Urumuri AI."
+},
+
+ar:{
+welcome:"مرحباً بكم في Urumuri AI",
+welcomeText:"المعرفة في التعليم والأعمال والصحة. اطرح سؤالك باللغة التي اخترتها.",
+category:"اختر الفئة",
+education:"التعليم",
+business:"الأعمال",
+health:"الصحة",
+chat:"☀️ تحدث مع Urumuri AI",
+first:"مرحباً! اكتب سؤالك هنا.",
+placeholder:"اكتب سؤالك هنا...",
+send:"إرسال",
+clear:"مسح المحادثة",
+saved:"المحادثات المحفوظة",
+advertising:"📢 أعلن معنا",
+bonoma:"🎁 BONOMA",
+back:"← العودة للرئيسية",
+thankyou:"شكراً لاستخدام Urumuri AI."
+}
+
 };
-  
-function t(key){return translations[currentLanguage]?.[key]||translations.rw[key]||key}
-function setText(id,key){const el=document.getElementById(id);if(el)el.textContent=t(key)}
-function setLanguage(lang){
- currentLanguage=translations[lang]?lang:"rw";
- document.documentElement.lang=currentLanguage;
- document.documentElement.dir=currentLanguage==="ar"?"rtl":"ltr";
- const map={tagline:"tagline",languageLabel:"languageLabel",navHome:"navHome",navAds:"navAds",navBonoma:"navBonoma",navChat:"navChat",welcomeTitle:"welcomeTitle",welcomeText:"welcomeText",servicesHeading:"servicesHeading",servicePriceNote:"servicePriceNote",startChat:"startChat",chatTitle:"chatTitle",categoryLabel:"categoryLabel",firstMessage:"firstMessage",adsTitle:"adsTitle",adsDescription:"adsDescription",advertiserFormTitle:"advertiserFormTitle",bonomaTitle:"bonomaTitle",bonomaDescription:"bonomaDescription",bonomaPrice:"bonomaPrice",footerText:"footerText",thanksHeading:"thanksHeading",thanksText:"thanksText"};
- Object.entries(map).forEach(([id,key])=>setText(id,key));
- document.getElementById("userQuestion").placeholder=t("questionPlaceholder");
- document.getElementById("advertiserName").placeholder=t("name");
- document.getElementById("advertiserPhone").placeholder=t("phone");
- document.getElementById("businessName").placeholder=t("businessName");
- document.getElementById("advertiserEmail").placeholder=t("email");
- document.getElementById("bonomaName").placeholder=t("name");
- document.getElementById("bonomaPhone").placeholder=t("phone");
- document.getElementById("bonomaEmail").placeholder=t("email");
- document.getElementById("bonomaDetails").placeholder=t("details");
- document.getElementById("educationButton").firstChild.textContent="📚 "+t("education");
- document.getElementById("businessButton").firstChild.textContent="💼 "+t("business");
- document.getElementById("healthButton").firstChild.textContent="🩺 "+t("health");
- document.getElementById("sendButton").textContent=t("sendButton");
- document.getElementById("clearChatButton").textContent=t("clearChat");
- document.getElementById("advertiserSubmit").textContent=t("submit");
- document.getElementById("bonomaSubmit").textContent=t("submit");
- const durations=document.getElementById("adDuration").options;
- durations[0].textContent=t("day1");durations[1].textContent=t("day7");durations[2].textContent=t("day30");
- ["adPaymentMethod","bonomaPaymentMethod"].forEach(id=>{const s=document.getElementById(id);s.options[0].textContent=t("mtn");s.options[1].textContent=t("airtel")});
- updateCountryLabels();updateAdPrice();updateCategoryLabel();renderSavedChats();
+
+// ============================================
+// 2. GUSOBANURA INDIMI
+// ============================================
+
+function changeLanguage(language){
+
+if(!translations[language]) return;
+
+currentLanguage = language;
+
+const t = translations[language];
+
+document.documentElement.lang = language;
+
+document.documentElement.dir =
+language === "ar" ? "rtl" : "ltr";
+
+function setText(id,value){
+const element = document.getElementById(id);
+if(element) element.textContent = value;
 }
-function updateCountryLabels(){const s=document.getElementById("advertiserCountry");s.options[0].textContent="Rwanda";s.options[1].textContent=currentLanguage==="fr"?"International":currentLanguage==="sw"?"Kimataifa":currentLanguage==="ar"?"دولي":"International"}
-document.getElementById("languageSelect").addEventListener("change",e=>setLanguage(e.target.value));
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(id)?.classList.add("active");window.scrollTo({top:0,behavior:"smooth"})}
-function updateCategoryLabel(){const names={EDUCATION:t("education"),UBUCURUZI:t("business"),UBUVUZI:t("health")};document.getElementById("selectedCategory").textContent=names[selectedCategory]||t("general")}
-function openCategory(category){selectedCategory=category;document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));const ids={EDUCATION:"educationButton",UBUCURUZI:"businessButton",UBUVUZI:"healthButton"};document.getElementById(ids[category])?.classList.add("active");updateCategoryLabel();showPage("chat")}
-function addMessage(message,type){const box=document.getElementById("chatMessages");const div=document.createElement("div");div.className="message "+type;div.textContent=String(message);box.appendChild(div);box.scrollTop=box.scrollHeight}
+
+setText("welcomeTitle",t.welcome);
+setText("welcomeText",t.welcomeText);
+setText("categoryTitle",t.category);
+setText("chatTitle",t.chat);
+setText("sendBtn",t.send);
+setText("clearChatBtn",t.clear);
+setText("savedChatsLabel",t.saved);
+setText("firstMessage",t.first);
+setText("advertisingTitle",t.advertising);
+setText("bonomaTitle",t.bonoma);
+
+const buttons = document.querySelectorAll(".category-btn");
+
+if(buttons[0]) buttons[0].textContent=t.education;
+if(buttons[1]) buttons[1].textContent=t.business;
+if(buttons[2]) buttons[2].textContent=t.health;
+
+const input=document.getElementById("userMessage");
+
+if(input) input.placeholder=t.placeholder;
+
+const select=document.getElementById("languageSelect");
+
+if(select) select.value=language;
+
+}
+
+document.getElementById("languageSelect")
+.addEventListener("change",function(){
+changeLanguage(this.value);
+});
+
+// ============================================
+// 3. GUHINDURA PAGES
+// ============================================
+
+function openPage(pageId){
+
+document.querySelectorAll(".page-section")
+.forEach(page=>{
+page.style.display="none";
+});
+
+const page=document.getElementById(pageId);
+
+if(page) page.style.display="block";
+
+window.scrollTo({top:0,behavior:"smooth"});
+
+}
+
+// ============================================
+// 4. CATEGORIES
+// ============================================
+
+function openCategory(category,button){
+
+selectedCategory=category;
+
+document.querySelectorAll(".category-btn")
+.forEach(btn=>{
+btn.classList.toggle("active",btn===button);
+});
+
+}
+
+// ============================================
+// 5. GUSHYIRA UBUTUMWA MU RUGANIRIRO
+// ============================================
+
+function addMessage(message,sender){
+
+const box=document.getElementById("messageList");
+
+const bubble=document.createElement("div");
+
+bubble.className="message "+(
+sender==="user"?"user":"bot"
+);
+
+bubble.textContent=message;
+
+box.appendChild(bubble);
+
+box.scrollTop=box.scrollHeight;
+
+return bubble;
+
+}
+
+// ============================================
+// 6. KOHEREZA IKIBAZO KURI WORKER
+// ============================================
+
 async function sendMessage(){
- const input=document.getElementById("userQuestion"),question=input.value.trim();if(!question){alert(t("questionPlaceholder"));return}
- addMessage(question,"user-message");input.value="";
- const button=document.getElementById("sendButton");button.disabled=true;button.textContent=t("sending");
- try{
-  const response=await fetch(API_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,category:selectedCategory,language:currentLanguage})});
-  const data=await response.json();if(!response.ok||data.success===false)throw new Error(data.error||data.message||"Chat request failed");
-  const answer=data.answer||data.reply||data.response||data.text;if(!answer)throw new Error("No answer returned");
-  addMessage(answer,"ai-message");saveCurrentChat(question,answer);
- }catch(error){addMessage(t("error"),"ai-message");console.error("Urumuri chat error:",error)}
- finally{button.disabled=false;button.textContent=t("sendButton")}
-}
-function saveCurrentChat(question,answer){try{const chats=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");chats.push({question,answer,language:currentLanguage,category:selectedCategory,date:new Date().toISOString()});localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(-100)));renderSavedChats()}catch(e){console.warn("Chat history unavailable",e)}}
-function renderSavedChats(){const area=document.getElementById("savedChats");if(!area)return;let chats=[];try{chats=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]")}catch(e){}area.replaceChildren();if(!chats.length)return;const h=document.createElement("h3");h.textContent=currentLanguage==="en"?"Saved conversations":currentLanguage==="fr"?"Conversations enregistrées":currentLanguage==="sw"?"Mazungumzo yaliyohifadhiwa":currentLanguage==="ar"?"المحادثات المحفوظة":"Ibiganiro byabitswe";area.appendChild(h);chats.slice().reverse().forEach(c=>{const item=document.createElement("div");item.className="result";const q=document.createElement("p"),a=document.createElement("p");q.textContent="Q: "+c.question;a.textContent="AI: "+c.answer;item.append(q,a);area.appendChild(item)})}
-function clearChat(){const confirmText=currentLanguage==="en"?"Clear saved conversations?":currentLanguage==="fr"?"Effacer les conversations enregistrées ?":currentLanguage==="sw"?"Ufute mazungumzo yaliyohifadhiwa?":currentLanguage==="ar"?"هل تريد مسح المحادثات المحفوظة؟":"Urashaka gusiba ibiganiro byose wabitswe?";if(!confirm(confirmText))return;localStorage.removeItem(CHAT_STORAGE_KEY);const box=document.getElementById("chatMessages");box.replaceChildren();const welcome=document.createElement("div");welcome.className="message ai-message";welcome.textContent=t("firstMessage");box.appendChild(welcome);renderSavedChats()}
 
-function getAdvertisingAmount(country,duration){const days=Number(duration);if(country==="International")return days===1?5:days===7?30:days===30?120:0;return days===1?500:days===7?3000:days===30?12000:0}
-function getWorkerDuration(duration){const days=Number(duration);return days===1?"daily":days===7?"weekly":days===30?"monthly":null}
-function updateAdPrice(){const country=document.getElementById("advertiserCountry").value,duration=document.getElementById("adDuration").value,amount=getAdvertisingAmount(country,duration);document.getElementById("selectedAdPrice").textContent=country==="International"?"Advertising price: $"+amount+" USD":"Igiciro: "+amount.toLocaleString("en-US")+" RWF"}
-document.getElementById("advertiserCountry").addEventListener("change",updateAdPrice);
-document.getElementById("adDuration").addEventListener("change",updateAdPrice);
+if(sendingMessage) return;
 
-function showWorkerResult(elementId,data,fallbackAmount,currencyFallback){
- const result=document.getElementById(elementId);result.replaceChildren();
- const reference=data.reference||data.ref||data.reference_number||"";
- const amount=data.amount??fallbackAmount;
- const currency=data.currency||currencyFallback||"RWF";
- const status=data.status||data.paymentStatus||"PENDING";
- const method=data.paymentMethod||data.method||"";
- const instructions=data.paymentInstructions||data.payment_instructions||data.instructions||"Ubusabe bwakiriwe. Kurikiza amabwiriza yo kwishyura agaragajwe n'ubuyobozi.";
- const lines=[reference?"Reference: "+reference:"Ubusabe bwakiriwe.", "Amount: "+amount+" "+currency, "Status: "+status, method?"Payment method: "+method:"", t("paymentTitle")+": "+instructions];
- lines.filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line;result.appendChild(p)});
- result.classList.remove("hidden");
-}
-async function submitWorkerRequest(endpoint,payload,resultId,buttonId,fallbackAmount,currency){
- const button=document.getElementById(buttonId),result=document.getElementById(resultId),original=button.textContent;
- button.disabled=true;button.textContent=t("sending");result.classList.add("hidden");
- try{
-  const response=await fetch(API_URL+endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,language:currentLanguage})});
-  const data=await response.json();if(!response.ok||data.success===false)throw new Error(data.error||data.message||"Request failed");showWorkerResult(resultId,data,fallbackAmount,currency);
- }catch(error){result.textContent=t("error");result.classList.remove("hidden");console.error("Urumuri request error:",error)}
- finally{button.disabled=false;button.textContent=original}
-}
-document.getElementById("advertiserForm").addEventListener("submit",event=>{
- event.preventDefault();
- const country=document.getElementById("advertiserCountry").value,duration=document.getElementById("adDuration").value,amount=getAdvertisingAmount(country,duration),workerDuration=getWorkerDuration(duration);
- if(!workerDuration||amount<=0){alert("Invalid advertising plan.");return}
- submitWorkerRequest("/advertising/register",{
-  name:document.getElementById("advertiserName").value.trim(),
-  phone:document.getElementById("advertiserPhone").value.trim(),
-  business:document.getElementById("businessName").value.trim(),
-  email:document.getElementById("advertiserEmail").value.trim(),
-  country,duration:workerDuration,
-  paymentMethod:document.getElementById("adPaymentMethod").value,
-  amount,currency:country==="International"?"USD":"RWF"
- },"advertiserResult","advertiserSubmit",amount,country==="International"?"USD":"RWF");
-});
-document.getElementById("bonomaForm").addEventListener("submit",event=>{
- event.preventDefault();
- submitWorkerRequest("/bonoma/request",{
-  name:document.getElementById("bonomaName").value.trim(),
-  phone:document.getElementById("bonomaPhone").value.trim(),
-  email:document.getElementById("bonomaEmail").value.trim(),
-  question:document.getElementById("bonomaDetails").value.trim(),
-  paymentMethod:document.getElementById("bonomaPaymentMethod").value,
-  amount:200,currency:"RWF"
- },"bonomaResult","bonomaSubmit",200,"RWF");
+const input=document.getElementById("userMessage");
+
+const sendBtn=document.getElementById("sendBtn");
+
+const question=input.value.trim();
+
+if(!question) return;
+
+sendingMessage=true;
+
+sendBtn.disabled=true;
+
+addMessage(question,"user");
+
+chatHistory.push({
+role:"user",
+text:question
 });
 
-async function loadServices(){
- const ids={EDUCATION:"educationPrice",UBUCURUZI:"businessPrice",UBUVUZI:"healthPrice"};
- try{
-  const response=await fetch(API_URL+"/services");if(!response.ok)throw new Error("Services endpoint unavailable");
-  const data=await response.json();const services=Array.isArray(data)?data:(data.services||[]);
-  services.forEach(service=>{
-   const raw=String(service.category||service.code||service.slug||service.name||"").toUpperCase();
-   const key=raw.includes("EDUC")?"EDUCATION":raw.includes("UBUCURUZI")||raw.includes("BUSINESS")?"UBUCURUZI":raw.includes("UBUVUZI")||raw.includes("HEALTH")?"UBUVUZI":null;
-   if(!key)return;
-   const price=service.price??service.amount;
-   const currency=service.currency||"RWF";
-   const el=document.getElementById(ids[key]);
-   if(el&&price!==undefined&&price!==null&&price!=="")el.textContent="Igiciro / Price: "+Number(price).toLocaleString("en-US")+" "+currency;
-   else if(el&&service.description)el.textContent=service.description;
-  });
- }catch(error){console.warn("Service prices could not be loaded from Worker:",error)}
+input.value="";
+
+const waiting=addMessage(
+"Urumuri AI irimo gutekereza...",
+"bot"
+);
+
+try{
+
+const response=await fetch(WORKER_URL+"/chat",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+question:question,
+
+message:question,
+
+prompt:question,
+
+category:selectedCategory,
+
+language:currentLanguage
+
+})
+
+});
+
+const data=await response.json();
+
+if(!response.ok){
+
+throw new Error(
+data.error || "Ikibazo mu guhuza na Worker."
+);
+
 }
-function initializeUrumuri(){setLanguage("rw");renderSavedChats();updateAdPrice();loadServices()}
-initializeUrumuri();
+
+const answer=
+data.answer ||
+data.reply ||
+data.response ||
+data.text ||
+(data.data && (
+data.data.answer ||
+data.data.reply ||
+data.data.response ||
+data.data.text
+));
+
+if(!answer){
+
+throw new Error("Igisubizo nticyabonetse.");
+
+}
+
+waiting.remove();
+
+addMessage(answer,"bot");
+
+chatHistory.push({
+role:"assistant",
+text:answer
+});
+
+saveCurrentChat();
+
+}catch(error){
+
+waiting.remove();
+
+addMessage(
+"Ntibyashobotse kubona igisubizo. Reba internet wongere ugerageze.",
+"bot"
+);
+
+console.error("URUMURI CHAT ERROR:",error);
+
+}finally{
+
+sendingMessage=false;
+
+sendBtn.disabled=false;
+
+input.focus();
+
+}
+
+}
+
+// ============================================
+// 7. ENTER YO KOHEREZA
+// ============================================
+
+document.getElementById("userMessage")
+.addEventListener("keydown",function(event){
+
+if(event.key==="Enter" && !event.shiftKey){
+
+event.preventDefault();
+
+sendMessage();
+
+}
+
+});
+
+// ============================================
+// 8. KUBIKA IBIGANIRO
+// ============================================
+
+function getSavedChats(){
+
+try{
+
+const data=JSON.parse(
+localStorage.getItem("urumuri_saved_chats") || "[]"
+);
+
+return Array.isArray(data)?data:[];
+
+}catch(error){
+
+return [];
+
+}
+
+}
+
+function saveCurrentChat(){
+
+if(chatHistory.length===0) return;
+
+try{
+
+const saved=getSavedChats();
+
+const conversation={
+
+id:Date.now(),
+
+date:new Date().toISOString(),
+
+messages:chatHistory.map(message=>({
+role:message.role,
+text:message.text
+}))
+
+};
+
+saved.unshift(conversation);
+
+localStorage.setItem(
+"urumuri_saved_chats",
+JSON.stringify(saved.slice(0,30))
+);
+
+updateSavedChats();
+
+}catch(error){
+
+console.error("SAVE ERROR:",error);
+
+}
+
+}
+
+// ============================================
+// 9. KUGARAGAZA IBIGANIRO BYABITSWE
+// ============================================
+
+function updateSavedChats(){
+
+const select=document.getElementById("savedChats");
+
+if(!select) return;
+
+const saved=getSavedChats();
+
+select.innerHTML="";
+
+const first=document.createElement("option");
+
+first.value="";
+
+first.textContent=
+translations[currentLanguage].saved;
+
+select.appendChild(first);
+
+saved.forEach(chat=>{
+
+const option=document.createElement("option");
+
+option.value=String(chat.id);
+
+option.textContent=
+new Date(chat.date).toLocaleString();
+
+select.appendChild(option);
+
+});
+
+}
+
+function loadSavedChat(id){
+
+if(!id) return;
+
+const saved=getSavedChats();
+
+const chat=saved.find(item=>String(item.id)===String(id));
+
+if(!chat || !Array.isArray(chat.messages)) return;
+
+chatHistory=chat.messages;
+
+const box=document.getElementById("messageList");
+
+box.innerHTML="";
+
+chat.messages.forEach(message=>{
+
+addMessage(
+message.text,
+message.role==="user"?"user":"bot"
+);
+
+});
+
+}
+
+// ============================================
+// 10. GUSIBA URUGANIRIRO
+// ============================================
+
+function clearChat(){
+
+chatHistory=[];
+
+const box=document.getElementById("messageList");
+
+box.innerHTML="";
+
+addMessage(
+translations[currentLanguage].first,
+"bot"
+);
+
+}
+
+// ============================================
+// 11. IBICIRO BYO KWAMAMAZA
+// ============================================
+
+function updateAdPrice(){
+
+const duration=
+document.getElementById("adDuration").value;
+
+const country=
+document.getElementById("adCountry").value;
+
+const preview=
+document.getElementById("adPricePreview");
+
+const prices={
+
+Rwanda:{
+1:"500 RWF",
+7:"3,000 RWF",
+30:"12,000 RWF"
+},
+
+International:{
+1:"$5",
+7:"$30",
+30:"$120"
+}
+
+};
+
+if(!duration){
+
+preview.textContent=
+"Hitamo igihe n'igihugu kugira ngo ubone igiciro.";
+
+return;
+
+}
+
+preview.textContent=
+"Igiciro cyo kwamamaza: "+
+prices[country][duration];
+
+}
+
+document.getElementById("adDuration")
+.addEventListener("change",updateAdPrice);
+
+document.getElementById("adCountry")
+.addEventListener("change",updateAdPrice);
+
+// ============================================
+// 12. KOHEREZA FORM KURI WORKER
+// ============================================
+
+async function submitPublicForm(
+endpoint,
+form,
+status,
+button,
+successText
+){
+
+if(button.disabled) return;
+
+button.disabled=true;
+
+status.textContent="Ohereza ubusabe bwawe...";
+
+try{
+
+const formData=new FormData(form);
+
+const payload=Object.fromEntries(formData.entries());
+
+payload.language=currentLanguage;
+
+const response=await fetch(
+WORKER_URL+endpoint,
+{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify(payload)
+
+}
+);
+
+const data=await response.json();
+
+if(!response.ok || data.success===false){
+
+throw new Error(
+data.error || data.message || "Ubusabe ntibwakunze koherezwa."
+);
+
+}
+
+const reference=
+data.reference ||
+data.referenceCode ||
+data.data?.reference ||
+"Ntiyatanzwe";
+
+const amount=
+data.amount ||
+data.data?.amount ||
+"Reba amafaranga yerekanwe kuri form.";
+
+status.textContent=
+successText+
+"\nReference: "+reference+
+"\nAmafaranga: "+amount+
+"\nStatus: PENDING"+
+"\nUbusabe bwawe buzabanza kugenzurwa na Admin.";
+
+form.reset();
+
+if(form.id==="advertisingForm"){
+updateAdPrice();
+}
+
+}catch(error){
+
+status.textContent=
+"Habaye ikibazo: "+error.message+
+". Ongera ugerageze.";
+
+console.error("FORM ERROR:",error);
+
+}finally{
+
+button.disabled=false;
+
+}
+
+}
+
+// ============================================
+// 13. KWAMAMAZA
+// ============================================
+
+document.getElementById("advertisingForm")
+.addEventListener("submit",function(event){
+
+event.preventDefault();
+
+submitPublicForm(
+
+"/advertising/register",
+
+this,
+
+document.getElementById("adStatus"),
+
+document.getElementById("adSubmitBtn"),
+
+"Itangazo ryawe ryakiriwe neza."
+
+);
+
+});
+
+// ============================================
+// 14. BONOMA
+// ============================================
+
+document.getElementById("bonomaForm")
+.addEventListener("submit",function(event){
+
+event.preventDefault();
+
+submitPublicForm(
+
+"/bonoma/request",
+
+this,
+
+document.getElementById("bonomaStatus"),
+
+document.getElementById("bonomaSubmitBtn"),
+
+"Ubusabe bwa BONOMA bwakiriwe neza."
+
+);
+
+});
+
+// ============================================
+// 15. GUTANGIZA URUMURI AI
+// ============================================
+
+changeLanguage("rw");
+
+updateSavedChats();
+
+openPage("homePage");
+
+console.log("URUMURI AI FRONTEND READY");
+
 </script>
+
 </body>
 </html>
