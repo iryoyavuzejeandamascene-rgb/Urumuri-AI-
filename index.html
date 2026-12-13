@@ -292,15 +292,59 @@ header{padding:10px}
 <small id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</small>
 </div>
 </div>
+<div class="language-picker">
+<h3>Hitamo ururimi / Choose language</h3>
 
-<select id="languageSelect" aria-label="Hitamo ururimi">
-<option value="rw">Kinyarwanda</option>
-<option value="en">English</option>
-<option value="fr">Français</option>
-<option value="sw">Kiswahili</option>
-<option value="ar">العربية</option>
-</select>
-</header>
+<div class="language-buttons">
+<button class="active" onclick="changeLanguage('rw',this)">Kinyarwanda</button>
+<button onclick="changeLanguage('en',this)">English</button>
+<button onclick="changeLanguage('fr',this)">Français</button>
+<button onclick="changeLanguage('sw',this)">Kiswahili</button>
+<button onclick="changeLanguage('ar',this)">العربية</button>
+</div>
+</div>
+/* LANGUAGE BUTTONS - ONE HORIZONTAL LINE */
+.language-picker{
+  background:#10213d;
+  padding:14px 5px;
+  text-align:center;
+  border-bottom:1px solid #f5c451;
+}
+
+.language-picker h3{
+  color:#f5c451;
+  font-size:14px;
+  margin:0 0 12px;
+}
+
+.language-buttons{
+  display:flex;
+  flex-wrap:nowrap;
+  justify-content:flex-start;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  overflow-x:auto;
+  padding:5px 2px;
+}
+
+.language-buttons button{
+  flex:0 0 auto;
+  white-space:nowrap;
+  background:#183c68;
+  color:#fff;
+  border:1px solid #f5c451;
+  border-radius:8px;
+  padding:10px 9px;
+  font-size:12px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.language-buttons button.active{
+  background:#f5c451;
+  color:#071329;
+}
 
 <main>
 
