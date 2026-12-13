@@ -789,16 +789,24 @@ thankyou:"شكراً لاستخدام Urumuri AI."
 
 function changeLanguage(language){
 
-if(!translations[language]) return;
+  currentLanguage = language;
 
-currentLanguage = language;
+  document.documentElement.lang = language;
+  document.documentElement.dir =
+    language === "ar" ? "rtl" : "ltr";
 
-const t = translations[language];
+  document.querySelectorAll(
+    ".language-buttons button"
+  ).forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.language === language
+    );
+  });
 
-document.documentElement.lang = language;
-
-document.documentElement.dir =
-language === "ar" ? "rtl" : "ltr";
+  // Komeza hano translations zawe
+  // kugira ngo amagambo yo ku rubuga ahinduke.
+  }
 
 function setText(id,value){
 const element = document.getElementById(id);
