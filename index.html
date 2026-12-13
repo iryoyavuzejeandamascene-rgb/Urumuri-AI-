@@ -40,29 +40,103 @@ gap:12px;
 flex-wrap:wrap;
 }
 
-.brand{display:flex;align-items:center;gap:10px}
-.logo{font-size:35px}
-.brand h1{margin:0;color:var(--gold);font-size:22px}
-.brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
-
-#languageSelect{
-background:#142b4b;
-color:white;
-border:1px solid var(--gold);
-border-radius:8px;
-padding:10px;
-max-width:150px;
+.brand{
+display:flex;
+align-items:center;
+gap:10px;
 }
 
-main{width:100%;max-width:1150px;margin:auto;padding:16px}
+.logo{font-size:35px}
+
+.brand h1{
+margin:0;
+color:var(--gold);
+font-size:22px;
+}
+
+.brand small{
+display:block;
+color:var(--muted);
+font-size:11px;
+margin-top:4px;
+}
+
+.language-picker{
+width:100%;
+background:#10213d;
+padding:12px 5px;
+text-align:center;
+border-bottom:1px solid var(--gold);
+}
+
+.language-picker h3{
+color:var(--gold);
+font-size:14px;
+margin:0 0 10px;
+}
+
+.language-buttons{
+display:flex;
+flex-wrap:nowrap;
+justify-content:flex-start;
+align-items:center;
+gap:6px;
+width:100%;
+overflow-x:auto;
+padding:5px 2px;
+scrollbar-width:thin;
+}
+
+.language-buttons button{
+flex:0 0 auto;
+white-space:nowrap;
+background:#183c68;
+color:#fff;
+border:1px solid var(--gold);
+border-radius:8px;
+padding:10px 9px;
+font-size:12px;
+font-weight:bold;
+}
+
+.language-buttons button.active{
+background:var(--gold);
+color:#071329;
+}
+
+main{
+width:100%;
+max-width:1150px;
+margin:auto;
+padding:16px;
+}
+
 .page-section{display:none}
 #homePage{display:block}
 
-.welcome{text-align:center;padding:24px 12px}
-.welcome h2{color:var(--gold);font-size:27px;margin:5px 0 10px}
-.welcome p{color:var(--muted);line-height:1.6;margin:auto;max-width:700px}
+.welcome{
+text-align:center;
+padding:24px 12px;
+}
 
-.category-title{text-align:center;color:var(--gold);margin:14px 0 10px}
+.welcome h2{
+color:var(--gold);
+font-size:27px;
+margin:5px 0 10px;
+}
+
+.welcome p{
+color:var(--muted);
+line-height:1.6;
+margin:auto;
+max-width:700px;
+}
+
+.category-title{
+text-align:center;
+color:var(--gold);
+margin:14px 0 10px;
+}
 
 .categories{
 display:grid;
@@ -79,11 +153,13 @@ border-radius:10px;
 padding:14px 4px;
 font-weight:bold;
 font-size:13px;
-cursor:pointer;
 min-width:0;
 }
 
-.category-btn.active{background:var(--gold);color:#071329}
+.category-btn.active{
+background:var(--gold);
+color:#071329;
+}
 
 .content-grid{
 display:grid;
@@ -101,7 +177,10 @@ margin-bottom:15px;
 min-width:0;
 }
 
-.panel h3{color:var(--gold);margin:0 0 14px}
+.panel h3{
+color:var(--gold);
+margin:0 0 14px;
+}
 
 .chat-panel{min-height:440px}
 
@@ -124,10 +203,20 @@ white-space:pre-wrap;
 overflow-wrap:anywhere;
 }
 
-.message.user{background:#214d7d;margin-left:12%}
-.message.bot{background:#29234f;margin-right:8%}
+.message.user{
+background:#214d7d;
+margin-left:12%;
+}
 
-.chat-input-area{display:flex;gap:8px}
+.message.bot{
+background:#29234f;
+margin-right:8%;
+}
+
+.chat-input-area{
+display:flex;
+gap:8px;
+}
 
 #userMessage{
 flex:1;
@@ -145,6 +234,11 @@ font-size:15px;
 
 button{cursor:pointer}
 
+button:disabled{
+opacity:.6;
+cursor:wait;
+}
+
 .primary-btn{
 background:var(--gold);
 color:#071329;
@@ -153,8 +247,6 @@ border-radius:9px;
 padding:12px 16px;
 font-weight:bold;
 }
-
-.primary-btn:disabled{opacity:.6;cursor:wait}
 
 .secondary-btn{
 background:#183c68;
@@ -165,7 +257,12 @@ padding:10px 13px;
 font-weight:bold;
 }
 
-.chat-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chat-tools{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin-top:10px;
+}
 
 #savedChats{
 width:100%;
@@ -178,7 +275,7 @@ padding:10px;
 }
 
 .ad-display{
-min-height:115px;
+min-height:150px;
 background:#07172e;
 border:1px dashed var(--gold);
 border-radius:10px;
@@ -189,9 +286,31 @@ display:flex;
 align-items:center;
 justify-content:center;
 overflow-wrap:anywhere;
+line-height:1.6;
 }
 
-.price-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ad-item{
+width:100%;
+text-align:left;
+background:#10213d;
+border:1px solid var(--border);
+border-radius:9px;
+padding:12px;
+margin:5px 0;
+}
+
+.ad-item strong{
+color:var(--gold);
+display:block;
+margin-bottom:6px;
+}
+
+.price-list{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin:12px 0;
+}
 
 .price-item{
 background:#0a1930;
@@ -201,9 +320,18 @@ border-radius:9px;
 text-align:center;
 }
 
-.price-item strong{display:block;color:var(--gold);margin-top:5px}
+.price-item strong{
+display:block;
+color:var(--gold);
+margin-top:5px;
+}
 
-.action-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+.action-cards{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+margin-top:15px;
+}
 
 .action-card{
 background:linear-gradient(135deg,#173b68,#34245f);
@@ -214,14 +342,35 @@ text-align:center;
 }
 
 .action-card h3{color:var(--gold)}
-.action-card p{color:var(--muted);font-size:13px;line-height:1.5}
 
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field{display:flex;flex-direction:column;gap:6px}
+.action-card p{
+color:var(--muted);
+font-size:13px;
+line-height:1.5;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+
+.field{
+display:flex;
+flex-direction:column;
+gap:6px;
+}
+
 .field.full{grid-column:1/-1}
-.field label{color:var(--muted);font-size:14px}
 
-.field input,.field select,.field textarea{
+.field label{
+color:var(--muted);
+font-size:14px;
+}
+
+.field input,
+.field select,
+.field textarea{
 width:100%;
 background:#07172e;
 color:white;
@@ -231,7 +380,15 @@ padding:12px;
 font-size:15px;
 }
 
-.field textarea{min-height:95px;resize:vertical}
+.field select option{
+background:#07172e;
+color:white;
+}
+
+.field textarea{
+min-height:95px;
+resize:vertical;
+}
 
 .status-box{
 margin-top:14px;
@@ -241,10 +398,17 @@ border:1px solid var(--border);
 border-radius:9px;
 line-height:1.6;
 overflow-wrap:anywhere;
+white-space:pre-wrap;
 }
 
 .status-box:empty{display:none}
-.payment-note{color:var(--muted);font-size:13px;line-height:1.6}
+
+.payment-note{
+color:var(--muted);
+font-size:13px;
+line-height:1.6;
+}
+
 .back-btn{margin-bottom:14px}
 
 footer{
@@ -257,8 +421,16 @@ margin-top:20px;
 }
 
 [dir="rtl"]{text-align:right}
-[dir="rtl"] .message.user{margin-left:0;margin-right:12%}
-[dir="rtl"] .message.bot{margin-right:0;margin-left:8%}
+
+[dir="rtl"] .message.user{
+margin-left:0;
+margin-right:12%;
+}
+
+[dir="rtl"] .message.bot{
+margin-right:0;
+margin-left:8%;
+}
 
 @media(max-width:700px){
 main{padding:10px}
@@ -275,9 +447,10 @@ main{padding:10px}
 header{padding:10px}
 .brand h1{font-size:18px}
 .logo{font-size:29px}
-#languageSelect{max-width:125px;font-size:12px}
 .action-cards{gap:7px}
 .action-card{padding:11px}
+.chat-input-area{gap:5px}
+.primary-btn{padding:11px}
 }
 </style>
 </head>
@@ -292,62 +465,24 @@ header{padding:10px}
 <small id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</small>
 </div>
 </div>
+</header>
+
+<!-- INDIMI 5 -->
 <div class="language-picker">
-<h3>Hitamo ururimi / Choose language</h3>
+<h3 id="languageTitle">Hitamo ururimi / Choose language</h3>
 
 <div class="language-buttons">
-<button class="active" onclick="changeLanguage('rw',this)">Kinyarwanda</button>
-<button onclick="changeLanguage('en',this)">English</button>
-<button onclick="changeLanguage('fr',this)">Français</button>
-<button onclick="changeLanguage('sw',this)">Kiswahili</button>
-<button onclick="changeLanguage('ar',this)">العربية</button>
+<button type="button" data-language="rw" class="active" onclick="changeLanguage('rw')">Kinyarwanda</button>
+<button type="button" data-language="en" onclick="changeLanguage('en')">English</button>
+<button type="button" data-language="fr" onclick="changeLanguage('fr')">Français</button>
+<button type="button" data-language="sw" onclick="changeLanguage('sw')">Kiswahili</button>
+<button type="button" data-language="ar" onclick="changeLanguage('ar')">العربية</button>
 </div>
 </div>
-/* LANGUAGE BUTTONS - ONE HORIZONTAL LINE */
-.language-picker{
-  background:#10213d;
-  padding:14px 5px;
-  text-align:center;
-  border-bottom:1px solid #f5c451;
-}
-
-.language-picker h3{
-  color:#f5c451;
-  font-size:14px;
-  margin:0 0 12px;
-}
-
-.language-buttons{
-  display:flex;
-  flex-wrap:nowrap;
-  justify-content:flex-start;
-  align-items:center;
-  gap:6px;
-  width:100%;
-  overflow-x:auto;
-  padding:5px 2px;
-}
-
-.language-buttons button{
-  flex:0 0 auto;
-  white-space:nowrap;
-  background:#183c68;
-  color:#fff;
-  border:1px solid #f5c451;
-  border-radius:8px;
-  padding:10px 9px;
-  font-size:12px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-.language-buttons button.active{
-  background:#f5c451;
-  color:#071329;
-}
 
 <main>
 
+<!-- AHABANZA -->
 <section id="homePage" class="page-section">
 
 <div class="welcome">
@@ -358,17 +493,20 @@ Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.
 </p>
 </div>
 
+<!-- IBYICIRO 3 -->
 <h3 class="category-title" id="categoryTitle">Hitamo icyiciro</h3>
 
 <div class="categories">
-<button class="category-btn active" data-category="EDUCATION" onclick="openCategory('EDUCATION',this)">EDUCATION</button>
-<button class="category-btn" data-category="UBUCURUZI" onclick="openCategory('UBUCURUZI',this)">UBUCURUZI</button>
-<button class="category-btn" data-category="UBUVUZI" onclick="openCategory('UBUVUZI',this)">UBUVUZI</button>
+<button type="button" class="category-btn active" data-category="EDUCATION" onclick="openCategory('EDUCATION',this)">EDUCATION</button>
+<button type="button" class="category-btn" data-category="UBUCURUZI" onclick="openCategory('UBUCURUZI',this)">UBUCURUZI</button>
+<button type="button" class="category-btn" data-category="UBUVUZI" onclick="openCategory('UBUVUZI',this)">UBUVUZI</button>
 </div>
 
+<!-- URUGANIRIRO N'AMATANGAZO -->
 <div class="content-grid">
 
 <section class="panel chat-panel">
+
 <h3 id="chatTitle">☀️ Uruganiriro — Ganira na AI</h3>
 
 <div id="messageList" class="message-list" aria-live="polite">
@@ -378,21 +516,39 @@ Murakaza neza! Andika ikibazo cyawe hano.
 </div>
 
 <div class="chat-input-area">
-<textarea id="userMessage" placeholder="Andika ikibazo cyawe..." aria-label="Andika ikibazo cyawe"></textarea>
-<button class="primary-btn" id="sendBtn" onclick="sendMessage()">Ohereza</button>
+<textarea
+id="userMessage"
+placeholder="Andika ikibazo cyawe..."
+aria-label="Andika ikibazo cyawe"
+></textarea>
+
+<button
+type="button"
+class="primary-btn"
+id="sendBtn"
+onclick="sendMessage()"
+>Ohereza</button>
 </div>
 
 <div class="chat-tools">
-<button class="secondary-btn" id="clearChatBtn" onclick="clearChat()">Siba uruganiriro</button>
+<button
+type="button"
+class="secondary-btn"
+id="clearChatBtn"
+onclick="clearChat()"
+>Siba uruganiriro</button>
 </div>
 
-<label for="savedChats" id="savedChatsLabel" class="payment-note">Ibiganiro wabikije</label>
+<label for="savedChats" id="savedChatsLabel" class="payment-note">
+Ibiganiro wabikije
+</label>
+
 <select id="savedChats" onchange="loadSavedChat(this.value)">
 <option value="">Ibiganiro wabikije</option>
 </select>
 
-  </section>
-                                                                                                     
+</section>
+
 <!-- SIDEBAR -->
 <aside>
 
@@ -429,7 +585,7 @@ Iminsi 30
 
 </div>
 
-<p class="payment-note">
+<p class="payment-note" id="priceNote">
 Ibiciro bya mbere ni ibya Rwanda.
 Ibya kabiri ni ibya International.
 </p>
@@ -444,55 +600,60 @@ Ibya kabiri ni ibya International.
 <div class="action-card">
 <h3 id="advertisingTitle">📢 KWAMAMAZA</h3>
 
-<p>
+<p id="advertisingDescription">
 Andikisha itangazo ryawe kuri Urumuri AI.
 Rizabanza gusuzumwa na Admin mbere yo kugaragara.
 </p>
 
-<button type="button"
+<button
+type="button"
 class="primary-btn"
 style="width:100%"
-onclick="openPage('advertisingPage')">
-Tangira kwamamaza
-</button>
+id="advertisingOpenBtn"
+onclick="openPage('advertisingPage')"
+>Tangira kwamamaza</button>
 </div>
 
 <div class="action-card">
 <h3 id="bonomaTitle">🎁 BONOMA</h3>
 
-<p>
+<p id="bonomaDescription">
 Ohereza ubusabe bwawe bwa BONOMA.
 Amafaranga asabwa ni 200 RWF.
 </p>
 
-<button type="button"
+<button
+type="button"
 class="secondary-btn"
 style="width:100%"
-onclick="openPage('bonomaPage')">
-Saba BONOMA
-</button>
+id="bonomaOpenBtn"
+onclick="openPage('bonomaPage')"
+>Saba BONOMA</button>
 </div>
 
 </div>
-</section>
+  </section>
+  
+<!-- =========================================
+PART 2/3 - KWAMAMAZA NA BONOMA
+========================================= -->
 
 <!-- URUPAPURO RWO KWAMAMAZA -->
 <section id="advertisingPage" class="page-section">
 
-<button type="button"
+<button
+type="button"
 class="secondary-btn back-btn"
-onclick="openPage('homePage')">
-← Subira Ahabanza
-</button>
+onclick="openPage('homePage')"
+id="adBackBtn"
+>← Subira Ahabanza</button>
 
 <section class="panel">
 
-<h3>📢 Andikisha itangazo ryawe</h3>
+<h3 id="adFormTitle">📢 Andikisha itangazo ryawe</h3>
 
-<p class="payment-note">
-Uzuza amakuru yose asabwa.
-Ubusabe bwawe buzabanza kugenzurwa na Admin
-mbere yo gutangazwa.
+<p class="payment-note" id="adFormDescription">
+Uzuza amakuru yose asabwa. Ubusabe bwawe buzabanza kugenzurwa na Admin mbere yo gutangazwa.
 </p>
 
 <form id="advertisingForm">
@@ -501,40 +662,67 @@ mbere yo gutangazwa.
 
 <div class="field">
 <label for="adBusinessName">Izina ry'ubucuruzi cyangwa ikigo</label>
-<input id="adBusinessName" name="businessName"
-type="text" maxlength="160" required>
+<input
+id="adBusinessName"
+name="businessName"
+type="text"
+maxlength="160"
+required
+>
 </div>
 
 <div class="field">
 <label for="adContactName">Amazina yawe</label>
-<input id="adContactName" name="contactName"
-type="text" maxlength="120" required>
+<input
+id="adContactName"
+name="contactName"
+type="text"
+maxlength="120"
+required
+>
 </div>
 
 <div class="field">
 <label for="adEmail">Email</label>
-<input id="adEmail" name="email"
-type="email" maxlength="150">
+<input
+id="adEmail"
+name="email"
+type="email"
+maxlength="150"
+>
 </div>
 
 <div class="field">
 <label for="adPhone">Telefoni yawe</label>
-<input id="adPhone" name="phone"
-type="tel" maxlength="40" required>
+<input
+id="adPhone"
+name="phone"
+type="tel"
+maxlength="40"
+required
+>
 </div>
 
 <div class="field full">
 <label for="adTitle">Umutwe w'itangazo</label>
-<input id="adTitle" name="title"
-type="text" maxlength="150" required>
+<input
+id="adTitle"
+name="title"
+type="text"
+maxlength="150"
+required
+>
 </div>
 
 <div class="field full">
 <label for="adMessage">Andika itangazo ryawe</label>
-<textarea id="adMessage" name="message"
+<textarea
+id="adMessage"
+name="message"
 maxlength="1000"
 placeholder="Andika ibisobanuro by'itangazo ryawe..."
-required></textarea>
+required
+></textarea>
 </div>
 
 <div class="field">
@@ -572,36 +760,43 @@ Hitamo igihe n'igihugu kugira ngo ubone igiciro.
 
 <p class="payment-note">
 Ubusabe bwawe buzabanza kugenzurwa na Admin.
-Nimero z'ibanga zo kwishyuriraho ntizigaragara
-ku rubuga rusange.
+Nimero z'ibanga zo kwishyuriraho ntizigaragara ku rubuga rusange.
+Admin azakumenyesha amabwiriza yo kwishyura.
 </p>
 
-<button type="submit" class="primary-btn" id="adSubmitBtn">
-Ohereza itangazo
-</button>
+<button
+type="submit"
+class="primary-btn"
+id="adSubmitBtn"
+>Ohereza itangazo</button>
 
-<div class="status-box" id="adStatus" aria-live="polite"></div>
+<div
+class="status-box"
+id="adStatus"
+aria-live="polite"
+></div>
 
 </form>
 </section>
 </section>
 
+
 <!-- URUPAPURO RWA BONOMA -->
 <section id="bonomaPage" class="page-section">
 
-<button type="button"
+<button
+type="button"
 class="secondary-btn back-btn"
-onclick="openPage('homePage')">
-← Subira Ahabanza
-</button>
+onclick="openPage('homePage')"
+id="bonomaBackBtn"
+>← Subira Ahabanza</button>
 
 <section class="panel">
 
-<h3>🎁 Saba BONOMA</h3>
+<h3 id="bonomaFormTitle">🎁 Saba BONOMA</h3>
 
-<p class="payment-note">
-Uzuza amakuru asabwa kugira ngo wohereze
-ubusabe bwawe bwa BONOMA.
+<p class="payment-note" id="bonomaFormDescription">
+Uzuza amakuru asabwa kugira ngo wohereze ubusabe bwawe bwa BONOMA.
 </p>
 
 <form id="bonomaForm">
@@ -610,26 +805,43 @@ ubusabe bwawe bwa BONOMA.
 
 <div class="field">
 <label for="bonomaName">Amazina yawe</label>
-<input id="bonomaName" name="name"
-type="text" maxlength="120" required>
+<input
+id="bonomaName"
+name="name"
+type="text"
+maxlength="120"
+required
+>
 </div>
 
 <div class="field">
 <label for="bonomaPhone">Telefoni yawe</label>
-<input id="bonomaPhone" name="phone"
-type="tel" maxlength="50" required>
+<input
+id="bonomaPhone"
+name="phone"
+type="tel"
+maxlength="50"
+required
+>
 </div>
 
 <div class="field full">
 <label for="bonomaReason">Icyo usaba muri BONOMA</label>
-<textarea id="bonomaReason" name="reason"
-maxlength="2000" required></textarea>
+<textarea
+id="bonomaReason"
+name="reason"
+maxlength="2000"
+required
+></textarea>
 </div>
 
 <div class="field full">
 <label for="bonomaPaymentMethod">Uburyo bwo kwishyura</label>
-<select id="bonomaPaymentMethod"
-name="paymentMethod" required>
+<select
+id="bonomaPaymentMethod"
+name="paymentMethod"
+required
+>
 <option value="">Hitamo uburyo</option>
 <option value="MTN_MOMO">MTN Mobile Money</option>
 <option value="AIRTEL_MONEY">Airtel Money</option>
@@ -638,38 +850,50 @@ name="paymentMethod" required>
 
 </div>
 
-<div class="status-box">
+<div class="status-box" id="bonomaPrice">
 Amafaranga ya BONOMA:
 <strong>200 RWF</strong>
 </div>
 
 <p class="payment-note">
 Ubusabe buzabanza kwemezwa na Admin.
-Nta nimero z'ibanga zo kwishyuriraho
-zizagaragara ku mugaragaro.
+Nta nimero z'ibanga zo kwishyuriraho zizagaragara ku mugaragaro.
+Admin azakumenyesha amabwiriza yo kwishyura.
 </p>
 
-<button type="submit" class="primary-btn" id="bonomaSubmitBtn">
-Ohereza ubusabe
-</button>
+<button
+type="submit"
+class="primary-btn"
+id="bonomaSubmitBtn"
+>Ohereza ubusabe</button>
 
-<div class="status-box" id="bonomaStatus" aria-live="polite"></div>
+<div
+class="status-box"
+id="bonomaStatus"
+aria-live="polite"
+></div>
 
 </form>
 </section>
 </section>
 
+</main>
+
 <!-- FOOTER -->
 <footer>
 ☀️ URUMURI AI
 <p>Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
-  </footer>
-  
+</footer>
+
+<!-- =========================================
+PART 3/3 - URUMURI AI JAVASCRIPT
+========================================= -->
+
 <script>
 "use strict";
 
 // ============================================
-// URUMURI AI - CONFIGURATION
+// 1. CONFIGURATION
 // ============================================
 
 const WORKER_URL =
@@ -679,9 +903,10 @@ let currentLanguage = "rw";
 let selectedCategory = "EDUCATION";
 let chatHistory = [];
 let sendingMessage = false;
+let currentChatId = Date.now();
 
 // ============================================
-// 1. INDIMI 5
+// 2. INDIMI 5
 // ============================================
 
 const translations = {
@@ -690,7 +915,7 @@ rw:{
 welcome:"Murakaza neza kuri Urumuri AI",
 welcomeText:"Ubumenyi mu burezi, ubucuruzi n'ubuvuzi. Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.",
 category:"Hitamo icyiciro",
-education:"UBUREZI",
+education:"EDUCATION",
 business:"UBUCURUZI",
 health:"UBUVUZI",
 chat:"☀️ Uruganiriro — Ganira na AI",
@@ -701,8 +926,10 @@ clear:"Siba uruganiriro",
 saved:"Ibiganiro wabikije",
 advertising:"📢 KWAMAMAZA",
 bonoma:"🎁 BONOMA",
-back:"← Subira Ahabanza",
-thankyou:"Murakoze gukoresha Urumuri AI."
+adDescription:"Andikisha itangazo ryawe kuri Urumuri AI. Rizabanza gusuzumwa na Admin mbere yo kugaragara.",
+bonomaDescription:"Ohereza ubusabe bwawe bwa BONOMA. Amafaranga asabwa ni 200 RWF.",
+adOpen:"Tangira kwamamaza",
+bonomaOpen:"Saba BONOMA"
 },
 
 en:{
@@ -720,8 +947,10 @@ clear:"Clear conversation",
 saved:"Saved conversations",
 advertising:"📢 ADVERTISE",
 bonoma:"🎁 BONOMA",
-back:"← Back Home",
-thankyou:"Thank you for using Urumuri AI."
+adDescription:"Register your advertisement on Urumuri AI. Admin must approve it before publication.",
+bonomaDescription:"Send your BONOMA request. The required fee is 200 RWF.",
+adOpen:"Start advertising",
+bonomaOpen:"Request BONOMA"
 },
 
 fr:{
@@ -739,8 +968,10 @@ clear:"Effacer la conversation",
 saved:"Conversations enregistrées",
 advertising:"📢 PUBLICITÉ",
 bonoma:"🎁 BONOMA",
-back:"← Retour à l'accueil",
-thankyou:"Merci d'utiliser Urumuri AI."
+adDescription:"Inscrivez votre publicité sur Urumuri AI. Elle doit être approuvée par l'administrateur.",
+bonomaDescription:"Envoyez votre demande BONOMA. Les frais sont de 200 RWF.",
+adOpen:"Commencer la publicité",
+bonomaOpen:"Demander BONOMA"
 },
 
 sw:{
@@ -758,8 +989,10 @@ clear:"Futa mazungumzo",
 saved:"Mazungumzo yaliyohifadhiwa",
 advertising:"📢 TANGAZA",
 bonoma:"🎁 BONOMA",
-back:"← Rudi nyumbani",
-thankyou:"Asante kwa kutumia Urumuri AI."
+adDescription:"Sajili tangazo lako kwenye Urumuri AI. Msimamizi atalipitia kabla ya kuchapishwa.",
+bonomaDescription:"Tuma ombi lako la BONOMA. Ada inayohitajika ni 200 RWF.",
+adOpen:"Anza kutangaza",
+bonomaOpen:"Omba BONOMA"
 },
 
 ar:{
@@ -777,41 +1010,51 @@ clear:"مسح المحادثة",
 saved:"المحادثات المحفوظة",
 advertising:"📢 أعلن معنا",
 bonoma:"🎁 BONOMA",
-back:"← العودة للرئيسية",
-thankyou:"شكراً لاستخدام Urumuri AI."
+adDescription:"سجل إعلانك في Urumuri AI. يجب موافقة الإدارة عليه قبل نشره.",
+bonomaDescription:"أرسل طلب BONOMA. الرسوم المطلوبة هي 200 RWF.",
+adOpen:"ابدأ الإعلان",
+bonomaOpen:"اطلب BONOMA"
 }
 
 };
 
 // ============================================
-// 2. GUSOBANURA INDIMI
+// 3. GUSOBANURA INDIMI
 // ============================================
+
+function setText(id,value){
+
+const element=document.getElementById(id);
+
+if(element){
+element.textContent=value;
+}
+
+}
 
 function changeLanguage(language){
 
-  currentLanguage = language;
+if(!translations[language]) return;
 
-  document.documentElement.lang = language;
-  document.documentElement.dir =
-    language === "ar" ? "rtl" : "ltr";
+currentLanguage=language;
 
-  document.querySelectorAll(
-    ".language-buttons button"
-  ).forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.language === language
-    );
-  });
+const t=translations[language];
 
-  // Komeza hano translations zawe
-  // kugira ngo amagambo yo ku rubuga ahinduke.
-  }
+document.documentElement.lang=language;
 
-function setText(id,value){
-const element = document.getElementById(id);
-if(element) element.textContent = value;
-}
+document.documentElement.dir=
+language==="ar"?"rtl":"ltr";
+
+document.querySelectorAll(
+".language-buttons button"
+).forEach(button=>{
+
+button.classList.toggle(
+"active",
+button.dataset.language===language
+);
+
+});
 
 setText("welcomeTitle",t.welcome);
 setText("welcomeText",t.welcomeText);
@@ -820,33 +1063,49 @@ setText("chatTitle",t.chat);
 setText("sendBtn",t.send);
 setText("clearChatBtn",t.clear);
 setText("savedChatsLabel",t.saved);
-setText("firstMessage",t.first);
+
 setText("advertisingTitle",t.advertising);
 setText("bonomaTitle",t.bonoma);
 
-const buttons = document.querySelectorAll(".category-btn");
+setText("advertisingDescription",t.adDescription);
+setText("bonomaDescription",t.bonomaDescription);
 
-if(buttons[0]) buttons[0].textContent=t.education;
-if(buttons[1]) buttons[1].textContent=t.business;
-if(buttons[2]) buttons[2].textContent=t.health;
+setText("advertisingOpenBtn",t.adOpen);
+setText("bonomaOpenBtn",t.bonomaOpen);
 
-const input=document.getElementById("userMessage");
+const categories=
+document.querySelectorAll(".category-btn");
 
-if(input) input.placeholder=t.placeholder;
+if(categories[0]){
+categories[0].textContent=t.education;
+}
 
-const select=document.getElementById("languageSelect");
+if(categories[1]){
+categories[1].textContent=t.business;
+}
 
-if(select) select.value=language;
+if(categories[2]){
+categories[2].textContent=t.health;
+}
+
+const input=
+document.getElementById("userMessage");
+
+if(input){
+input.placeholder=t.placeholder;
+input.setAttribute("aria-label",t.placeholder);
+}
+
+if(chatHistory.length===0){
+setText("firstMessage",t.first);
+}
+
+updateSavedChats();
 
 }
 
-document.getElementById("languageSelect")
-.addEventListener("change",function(){
-changeLanguage(this.value);
-});
-
 // ============================================
-// 3. GUHINDURA PAGES
+// 4. GUHINDURA PAGES
 // ============================================
 
 function openPage(pageId){
@@ -858,14 +1117,19 @@ page.style.display="none";
 
 const page=document.getElementById(pageId);
 
-if(page) page.style.display="block";
+if(page){
+page.style.display="block";
+}
 
-window.scrollTo({top:0,behavior:"smooth"});
+window.scrollTo({
+top:0,
+behavior:"smooth"
+});
 
 }
 
 // ============================================
-// 4. CATEGORIES
+// 5. CATEGORIES
 // ============================================
 
 function openCategory(category,button){
@@ -880,18 +1144,19 @@ btn.classList.toggle("active",btn===button);
 }
 
 // ============================================
-// 5. GUSHYIRA UBUTUMWA MU RUGANIRIRO
+// 6. GUSHYIRA UBUTUMWA MU RUGANIRIRO
 // ============================================
 
 function addMessage(message,sender){
 
-const box=document.getElementById("messageList");
+const box=
+document.getElementById("messageList");
 
-const bubble=document.createElement("div");
+const bubble=
+document.createElement("div");
 
-bubble.className="message "+(
-sender==="user"?"user":"bot"
-);
+bubble.className=
+"message "+(sender==="user"?"user":"bot");
 
 bubble.textContent=message;
 
@@ -904,16 +1169,18 @@ return bubble;
 }
 
 // ============================================
-// 6. KOHEREZA IKIBAZO KURI WORKER
+// 7. KOHEREZA IKIBAZO KURI GEMINI / WORKER
 // ============================================
 
 async function sendMessage(){
 
 if(sendingMessage) return;
 
-const input=document.getElementById("userMessage");
+const input=
+document.getElementById("userMessage");
 
-const sendBtn=document.getElementById("sendBtn");
+const sendBtn=
+document.getElementById("sendBtn");
 
 const question=input.value.trim();
 
@@ -939,8 +1206,9 @@ const waiting=addMessage(
 
 try{
 
-const response=await fetch(WORKER_URL+"/chat",{
-
+const response=await fetch(
+WORKER_URL+"/chat",
+{
 method:"POST",
 
 headers:{
@@ -950,9 +1218,7 @@ headers:{
 body:JSON.stringify({
 
 question:question,
-
 message:question,
-
 prompt:question,
 
 category:selectedCategory,
@@ -960,15 +1226,41 @@ category:selectedCategory,
 language:currentLanguage
 
 })
+}
+);
 
-});
+const raw=await response.text();
 
-const data=await response.json();
+let data;
+
+try{
+
+data=JSON.parse(raw);
+
+}catch(error){
+
+throw new Error(
+"Worker ntiyagaruye JSON. Reba Worker."
+);
+
+}
 
 if(!response.ok){
 
 throw new Error(
-data.error || "Ikibazo mu guhuza na Worker."
+data.error ||
+data.message ||
+"Ikibazo mu guhuza na Worker."
+);
+
+}
+
+if(data.success===false){
+
+throw new Error(
+data.error ||
+data.message ||
+"Igisubizo nticyabonetse."
 );
 
 }
@@ -978,16 +1270,19 @@ data.answer ||
 data.reply ||
 data.response ||
 data.text ||
-(data.data && (
-data.data.answer ||
-data.data.reply ||
-data.data.response ||
-data.data.text
-));
+data.data?.answer ||
+data.data?.reply ||
+data.data?.response ||
+data.data?.text;
 
-if(!answer){
+if(
+typeof answer!=="string" ||
+!answer.trim()
+){
 
-throw new Error("Igisubizo nticyabonetse.");
+throw new Error(
+"Igisubizo cya AI nticyabonetse."
+);
 
 }
 
@@ -1007,11 +1302,16 @@ saveCurrentChat();
 waiting.remove();
 
 addMessage(
-"Ntibyashobotse kubona igisubizo. Reba internet wongere ugerageze.",
+"Ntibyashobotse kubona igisubizo.\n"+
+error.message+
+"\nReba internet na Worker wongere ugerageze.",
 "bot"
 );
 
-console.error("URUMURI CHAT ERROR:",error);
+console.error(
+"URUMURI CHAT ERROR:",
+error
+);
 
 }finally{
 
@@ -1026,13 +1326,16 @@ input.focus();
 }
 
 // ============================================
-// 7. ENTER YO KOHEREZA
+// 8. ENTER YO KOHEREZA
 // ============================================
 
 document.getElementById("userMessage")
 .addEventListener("keydown",function(event){
 
-if(event.key==="Enter" && !event.shiftKey){
+if(
+event.key==="Enter" &&
+!event.shiftKey
+){
 
 event.preventDefault();
 
@@ -1043,7 +1346,7 @@ sendMessage();
 });
 
 // ============================================
-// 8. KUBIKA IBIGANIRO
+// 9. KUBIKA IBIGANIRO
 // ============================================
 
 function getSavedChats(){
@@ -1051,7 +1354,9 @@ function getSavedChats(){
 try{
 
 const data=JSON.parse(
-localStorage.getItem("urumuri_saved_chats") || "[]"
+localStorage.getItem(
+"urumuri_saved_chats"
+)||"[]"
 );
 
 return Array.isArray(data)?data:[];
@@ -1074,18 +1379,33 @@ const saved=getSavedChats();
 
 const conversation={
 
-id:Date.now(),
+id:currentChatId,
 
 date:new Date().toISOString(),
 
 messages:chatHistory.map(message=>({
+
 role:message.role,
+
 text:message.text
+
 }))
 
 };
 
+const index=saved.findIndex(
+chat=>String(chat.id)===String(currentChatId)
+);
+
+if(index>=0){
+
+saved[index]=conversation;
+
+}else{
+
 saved.unshift(conversation);
+
+}
 
 localStorage.setItem(
 "urumuri_saved_chats",
@@ -1103,12 +1423,13 @@ console.error("SAVE ERROR:",error);
 }
 
 // ============================================
-// 9. KUGARAGAZA IBIGANIRO BYABITSWE
+// 10. KUGARAGAZA IBIGANIRO BYABITSWE
 // ============================================
 
 function updateSavedChats(){
 
-const select=document.getElementById("savedChats");
+const select=
+document.getElementById("savedChats");
 
 if(!select) return;
 
@@ -1116,7 +1437,8 @@ const saved=getSavedChats();
 
 select.innerHTML="";
 
-const first=document.createElement("option");
+const first=
+document.createElement("option");
 
 first.value="";
 
@@ -1127,7 +1449,8 @@ select.appendChild(first);
 
 saved.forEach(chat=>{
 
-const option=document.createElement("option");
+const option=
+document.createElement("option");
 
 option.value=String(chat.id);
 
@@ -1146,13 +1469,21 @@ if(!id) return;
 
 const saved=getSavedChats();
 
-const chat=saved.find(item=>String(item.id)===String(id));
+const chat=saved.find(
+item=>String(item.id)===String(id)
+);
 
-if(!chat || !Array.isArray(chat.messages)) return;
+if(
+!chat ||
+!Array.isArray(chat.messages)
+) return;
 
 chatHistory=chat.messages;
 
-const box=document.getElementById("messageList");
+currentChatId=chat.id;
+
+const box=
+document.getElementById("messageList");
 
 box.innerHTML="";
 
@@ -1168,14 +1499,17 @@ message.role==="user"?"user":"bot"
 }
 
 // ============================================
-// 10. GUSIBA URUGANIRIRO
+// 11. GUSIBA URUGANIRIRO
 // ============================================
 
 function clearChat(){
 
 chatHistory=[];
 
-const box=document.getElementById("messageList");
+currentChatId=Date.now();
+
+const box=
+document.getElementById("messageList");
 
 box.innerHTML="";
 
@@ -1184,10 +1518,12 @@ translations[currentLanguage].first,
 "bot"
 );
 
+document.getElementById("savedChats").value="";
+
 }
 
 // ============================================
-// 11. IBICIRO BYO KWAMAMAZA
+// 12. IBICIRO BYO KWAMAMAZA
 // ============================================
 
 function updateAdPrice(){
@@ -1239,7 +1575,7 @@ document.getElementById("adCountry")
 .addEventListener("change",updateAdPrice);
 
 // ============================================
-// 12. KOHEREZA FORM KURI WORKER
+// 13. KOHEREZA FORMS KURI WORKER
 // ============================================
 
 async function submitPublicForm(
@@ -1252,15 +1588,20 @@ successText
 
 if(button.disabled) return;
 
+if(!form.reportValidity()) return;
+
 button.disabled=true;
 
-status.textContent="Ohereza ubusabe bwawe...";
+status.textContent=
+"Ohereza ubusabe bwawe...";
 
 try{
 
 const formData=new FormData(form);
 
-const payload=Object.fromEntries(formData.entries());
+const payload=Object.fromEntries(
+formData.entries()
+);
 
 payload.language=currentLanguage;
 
@@ -1279,12 +1620,31 @@ body:JSON.stringify(payload)
 }
 );
 
-const data=await response.json();
+const raw=await response.text();
 
-if(!response.ok || data.success===false){
+let data;
+
+try{
+
+data=JSON.parse(raw);
+
+}catch(error){
 
 throw new Error(
-data.error || data.message || "Ubusabe ntibwakunze koherezwa."
+"Server ntiyagaruye igisubizo cya JSON."
+);
+
+}
+
+if(
+!response.ok ||
+data.success===false
+){
+
+throw new Error(
+data.error ||
+data.message ||
+"Ubusabe ntibwakunze koherezwa."
 );
 
 }
@@ -1296,15 +1656,22 @@ data.data?.reference ||
 "Ntiyatanzwe";
 
 const amount=
-data.amount ||
-data.data?.amount ||
-"Reba amafaranga yerekanwe kuri form.";
+data.amount ??
+data.data?.amount ??
+"Reba amafaranga kuri form.";
+
+const requestStatus=
+data.status ||
+data.data?.status ||
+"PENDING";
 
 status.textContent=
 successText+
 "\nReference: "+reference+
 "\nAmafaranga: "+amount+
-"\nStatus: PENDING"+
+"\nUburyo bwo kwishyura: "+
+(payload.paymentMethod||"Nti bwagaragajwe")+
+"\nStatus: "+requestStatus+
 "\nUbusabe bwawe buzabanza kugenzurwa na Admin.";
 
 form.reset();
@@ -1316,10 +1683,14 @@ updateAdPrice();
 }catch(error){
 
 status.textContent=
-"Habaye ikibazo: "+error.message+
+"Habaye ikibazo: "+
+error.message+
 ". Ongera ugerageze.";
 
-console.error("FORM ERROR:",error);
+console.error(
+"FORM ERROR:",
+error
+);
 
 }finally{
 
@@ -1330,7 +1701,7 @@ button.disabled=false;
 }
 
 // ============================================
-// 13. KWAMAMAZA
+// 14. KWAMAMAZA
 // ============================================
 
 document.getElementById("advertisingForm")
@@ -1355,7 +1726,7 @@ document.getElementById("adSubmitBtn"),
 });
 
 // ============================================
-// 14. BONOMA
+// 15. BONOMA
 // ============================================
 
 document.getElementById("bonomaForm")
@@ -1380,18 +1751,23 @@ document.getElementById("bonomaSubmitBtn"),
 });
 
 // ============================================
-// 15. GUTANGIZA URUMURI AI
+// 16. GUTANGIZA URUMURI AI
 // ============================================
 
 changeLanguage("rw");
 
 updateSavedChats();
 
+updateAdPrice();
+
 openPage("homePage");
 
-console.log("URUMURI AI FRONTEND READY");
+console.log(
+"URUMURI AI FRONTEND READY"
+);
 
 </script>
 
 </body>
-</html>
+  </html>
+  
