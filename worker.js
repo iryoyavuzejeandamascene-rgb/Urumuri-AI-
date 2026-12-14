@@ -1,4 +1,3 @@
-
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
@@ -20,13 +19,8 @@ const ALLOWED_ORIGIN = APP_ORIGIN;
 // =====================================================
 
 function corsHeaders(origin) {
-  const allowedOrigin =
-    origin === ALLOWED_ORIGIN
-      ? origin
-      : ALLOWED_ORIGIN;
-
   return {
-    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers":
       "Content-Type, Authorization, X-Admin-Password",
@@ -189,8 +183,8 @@ async function ensureDatabaseReady(db) {
     `CREATE TABLE IF NOT EXISTS advertisers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       reference TEXT UNIQUE,
-      name_TEXT,
-      owne_name TEXT,
+      name TEXT,
+      owner_name TEXT,
       business TEXT,
       business_name TEXT,
       contact TEXT,
@@ -291,22 +285,18 @@ async function ensureDatabaseReady(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       service_key TEXT UNIQUE,
       category TEXT,
-
       name_rw TEXT,
       name_en TEXT,
       name_fr TEXT,
       name_sw TEXT,
       name_ar TEXT,
-
       description_rw TEXT,
       description_en TEXT,
       description_fr TEXT,
       description_sw TEXT,
       description_ar TEXT,
-
       price REAL DEFAULT 0,
       currency TEXT DEFAULT 'RWF',
-
       enabled INTEGER DEFAULT 1,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT
@@ -314,15 +304,13 @@ async function ensureDatabaseReady(db) {
 
   ];
 
-  // CREATE TABLES IF NOT EXISTS
-
   for (const sql of statements) {
     await db.prepare(sql).run();
   }
 
   // ===================================================
   // ADDITIVE COLUMN MIGRATIONS
-  // Existing records are preserved.
+  // EXISTING RECORDS ARE PRESERVED
   // ===================================================
 
   const additions = {
@@ -437,22 +425,18 @@ async function ensureDatabaseReady(db) {
     app_services: [
       ["service_key", "TEXT"],
       ["category", "TEXT"],
-
       ["name_rw", "TEXT"],
       ["name_en", "TEXT"],
       ["name_fr", "TEXT"],
       ["name_sw", "TEXT"],
       ["name_ar", "TEXT"],
-
       ["description_rw", "TEXT"],
       ["description_en", "TEXT"],
       ["description_fr", "TEXT"],
       ["description_sw", "TEXT"],
       ["description_ar", "TEXT"],
-
       ["price", "REAL DEFAULT 0"],
       ["currency", "TEXT DEFAULT 'RWF'"],
-
       ["enabled", "INTEGER DEFAULT 1"],
       ["created_at", "TEXT"],
       ["updated_at", "TEXT"]
@@ -461,7 +445,7 @@ async function ensureDatabaseReady(db) {
   };
 
   // ===================================================
-  // CHECK EXISTING COLUMNS BEFORE ALTER TABLE
+  // CHECK COLUMNS BEFORE ALTER TABLE
   // ===================================================
 
   for (const [table, columns] of Object.entries(additions)) {
@@ -590,7 +574,9 @@ async function insertCompatible(db, table, values) {
 
   if (
     columns.length === 0 ||
-    columns.some(column => !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(column))
+    columns.some(column =>
+      !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(column)
+    )
   ) {
     throw new Error("Invalid database columns.");
   }
@@ -700,37 +686,40 @@ async function writeAuditLog(db, action, details = "") {
 
 // =====================================================
 // END OF PART 1 OF 4
-// =====================================================
-    
-// =====================================================
+// =====================================================// =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
-// PART 2 OF 4
-// GEMINI + LANGUAGES + PAYMENT INSTRUCTIONS
-// ADVERTISING + BONOMA + SPONSORS
+// PART 2A OF 4
+// LANGUAGES + CATEGORIES + PAYMENT + GEMINI CHAT
 // =====================================================
 
 // =====================================================
 // 12. CATEGORY NORMALIZATION
-// IBYICIRO 3 GUSA
 // =====================================================
 
 function normalizeCategory(value) {
   const category = cleanText(value, 40).toUpperCase();
 
-  if (category === "EDUCATION" || category === "UBUREZI") {
+  if (
+    category === "EDUCATION" ||
+    category === "UBUREZI"
+  ) {
     return "EDUCATION";
   }
 
-  if (category === "UBUCURUZI") return "UBUCURUZI";
-  if (category === "UBUVUZI") return "UBUVUZI";
+  if (category === "UBUCURUZI") {
+    return "UBUCURUZI";
+  }
+
+  if (category === "UBUVUZI") {
+    return "UBUVUZI";
+  }
 
   return "EDUCATION";
 }
 
 // =====================================================
 // 13. LANGUAGE NORMALIZATION
-// INDIMI 5
 // =====================================================
 
 function normalizeLanguage(value) {
@@ -796,11 +785,41 @@ function normalizePaymentMethod(value) {
     "AIRTEL_MONEY"
   ];
 
-  return allowed.includes(method) ? method : null;
+  return allowed.includes(method)
+    ? method
+    : null;
 }
 
 // =====================================================
-// 16. TRANSLATED PAYMENT INSTRUCTIONS
+// 16. PRIVATE PAYMENT DETAILS
+// CLOUDFLARE SECRETS ONLY
+// NEVER RETURN THESE VALUES TO PUBLIC USERS
+// =====================================================
+
+function getPrivatePaymentDetails(env, method) {
+  const safeMethod = normalizePaymentMethod(method);
+
+  if (!safeMethod) {
+    return null;
+  }
+
+  if (safeMethod === "MTN_MOMO") {
+    return cleanText(env.MTN_MOMO_NUMBER, 40) || null;
+  }
+
+  if (safeMethod === "AIRTEL_MONEY") {
+    return cleanText(env.AIRTEL_MONEY_NUMBER, 40) || null;
+  }
+
+  return null;
+}
+
+// IMPORTANT:
+// This function is reserved for a protected Admin endpoint.
+// Never call it from public registration or public payment APIs.
+
+// =====================================================
+// 17. TRANSLATED PAYMENT INSTRUCTIONS
 // PAYMENT NUMBERS NEVER RETURNED PUBLICLY
 // =====================================================
 
@@ -910,7 +929,7 @@ function getPaymentInstructions(
 }
 
 // =====================================================
-// 17. RECORD USAGE
+// 18. RECORD USAGE
 // =====================================================
 
 async function recordUsage(db, category, question = "") {
@@ -937,10 +956,15 @@ async function recordUsage(db, category, question = "") {
 }
 
 // =====================================================
-// 18. GEMINI AI CHAT
+// 19. GEMINI AI CHAT
 // =====================================================
 
-async function askGemini(env, question, category, language) {
+async function askGemini(
+  env,
+  question,
+  category,
+  language
+) {
   const apiKey = env.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -1020,7 +1044,9 @@ SAFETY:
   let result = null;
 
   try {
-    result = responseText ? JSON.parse(responseText) : null;
+    result = responseText
+      ? JSON.parse(responseText)
+      : null;
   } catch {
     throw new Error("Gemini returned invalid JSON.");
   }
@@ -1052,7 +1078,7 @@ SAFETY:
 }
 
 // =====================================================
-// 19. PUBLIC AI CHAT HANDLER
+// 20. PUBLIC AI CHAT HANDLER
 // =====================================================
 
 async function handleAIChat(request, env) {
@@ -1088,10 +1114,18 @@ async function handleAIChat(request, env) {
       language
     );
 
+    // Logging failure must never break a successful AI reply.
     try {
       const db = getDB(env);
+
       await ensureDatabaseReady(db);
-      await recordUsage(db, category, question);
+
+      await recordUsage(
+        db,
+        category,
+        question
+      );
+
     } catch (loggingError) {
       console.error(
         "USAGE LOGGING ERROR:",
@@ -1114,7 +1148,10 @@ async function handleAIChat(request, env) {
     }, 200, request);
 
   } catch (error) {
-    console.error("AI CHAT ERROR:", error.message);
+    console.error(
+      "AI CHAT ERROR:",
+      error.message
+    );
 
     return json({
       success: false,
@@ -1124,1009 +1161,419 @@ async function handleAIChat(request, env) {
 }
 
 // =====================================================
-// 20. ADVERTISING PRICES
-// =====================================================
-
-const ADVERTISING_PRICES = {
-  RWANDA: {
-    currency: "RWF",
-    daily: 500,
-    weekly: 3000,
-    monthly: 12000
-  },
-
-  INTERNATIONAL: {
-    currency: "USD",
-    daily: 5,
-    weekly: 30,
-    monthly: 120
-  }
-};
-
-function getAdvertisingPrice(country, duration) {
-  const safeCountry = cleanText(country, 60).toUpperCase();
-  const safeDuration = cleanText(duration, 30).toLowerCase();
-
-  const isRwanda =
-    safeCountry === "RWANDA" ||
-    safeCountry === "RW";
-
-  const priceGroup = isRwanda
-    ? ADVERTISING_PRICES.RWANDA
-    : ADVERTISING_PRICES.INTERNATIONAL;
-
-  if (!["daily", "weekly", "monthly"].includes(safeDuration)) {
-    return null;
-  }
-
-  return {
-    currency: priceGroup.currency,
-    amount: priceGroup[safeDuration],
-    duration: safeDuration
-  };
-}
-
-// =====================================================
-// 21. ADVERTISING REGISTRATION
-// LEGACY D1 REQUIRED COLUMNS INCLUDED
-// =====================================================
-
-async function registerAdvertiser(request, env) {
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const ownerName = cleanText(
-    body.name || body.owner_name,
-    120
-  );
-
-  const phone = cleanText(
-    body.phone || body.contact,
-    40
-  );
-
-  const email = cleanText(body.email, 150);
-
-  const business = cleanText(
-    body.business || body.business_name,
-    160
-  );
-
-  const country = cleanText(body.country, 60);
-
-  const duration = cleanText(
-    body.duration,
-    30
-  ).toLowerCase();
-
-  const message = cleanText(
-    body.message || body.description || business,
-    1000
-  );
-
-  const language = normalizeLanguage(body.language);
-
-  const paymentMethod = normalizePaymentMethod(
-    body.paymentMethod || body.payment_method
-  );
-
-  if (
-    !ownerName ||
-    !phone ||
-    !business ||
-    !country ||
-    !paymentMethod
-  ) {
-    return json({
-      success: false,
-      error: "Name, phone, business, country and payment method are required."
-    }, 400, request);
-  }
-
-  const pricing = getAdvertisingPrice(country, duration);
-
-  if (!pricing) {
-    return json({
-      success: false,
-      error: "Invalid advertising duration."
-    }, 400, request);
-  }
-
-  const durationDays = {
-    daily: 1,
-    weekly: 7,
-    monthly: 30
-  }[duration];
-
-  const reference = makeReference("AD-");
-
-  try {
-    const db = getDB(env);
-
-    await ensureDatabaseReady(db);
-
-    await insertCompatible(db, "advertisers", {
-      name: ownerName,
-      contact: phone,
-      country,
-      duration,
-      message,
-      price: pricing.amount,
-      currency: pricing.currency,
-
-      reference,
-      owner_name: ownerName,
-      business,
-      business_name: business,
-      phone,
-      email,
-      advert_type: duration,
-      duration_days: durationDays,
-      days: durationDays,
-      amount: pricing.amount,
-      payment_method: paymentMethod,
-      language,
-      status: "PENDING",
-      payment_status: "PENDING",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    });
-
-    const paymentInstructions = getPaymentInstructions(
-      language,
-      paymentMethod,
-      reference,
-      pricing.amount,
-      pricing.currency
-    );
-
-    return json({
-      success: true,
-      message: paymentInstructions.status,
-      reference,
-      amount: pricing.amount,
-      currency: pricing.currency,
-      duration,
-      paymentMethod,
-      language,
-      direction: paymentInstructions.direction,
-      paymentInstructions,
-      status: "PENDING",
-      paymentStatus: "PENDING"
-    }, 200, request);
-
-  } catch (error) {
-    console.error(
-      "ADVERTISER REGISTRATION ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Advertising registration failed."
-    }, 500, request);
-  }
-}
-
-// =====================================================
-// 22. BONOMA / PREMIUM ACCESS
-// =====================================================
-
-const BONOMA_PRICE = 200;
-const BONOMA_CURRENCY = "RWF";
-
-async function createBonomaRequest(request, env) {
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const name = cleanText(
-    body.name || body.user_name,
-    120
-  );
-
-  const contact = cleanText(
-    body.phone || body.contact,
-    50
-  );
-
-  const requestedContent = cleanText(
-    body.question ||
-    body.requested_content ||
-    body.description,
-    2000
-  );
-
-  const language = normalizeLanguage(body.language);
-
-  const paymentMethod = normalizePaymentMethod(
-    body.paymentMethod || body.payment_method
-  );
-
-  if (
-    !name ||
-    !contact ||
-    !requestedContent ||
-    !paymentMethod
-  ) {
-    return json({
-      success: false,
-      error: "Name, phone, request and payment method are required."
-    }, 400, request);
-  }
-
-  const reference = makeReference("BON-");
-
-  try {
-    const db = getDB(env);
-
-    await ensureDatabaseReady(db);
-
-    await insertCompatible(db, "bonoma_requests", {
-      reference,
-      user_name: name,
-      name,
-      contact,
-      requested_content: requestedContent,
-      description: requestedContent,
-      currency: BONOMA_CURRENCY,
-      price: BONOMA_PRICE,
-      amount: BONOMA_PRICE,
-      payment_method: paymentMethod,
-      language,
-      status: "PENDING",
-      payment_status: "PENDING",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    });
-
-    const paymentInstructions = getPaymentInstructions(
-      language,
-      paymentMethod,
-      reference,
-      BONOMA_PRICE,
-      BONOMA_CURRENCY
-    );
-
-    return json({
-      success: true,
-      message: paymentInstructions.status,
-      reference,
-      amount: BONOMA_PRICE,
-      currency: BONOMA_CURRENCY,
-      paymentMethod,
-      language,
-      direction: paymentInstructions.direction,
-      paymentInstructions,
-      status: "PENDING",
-      paymentStatus: "PENDING"
-    }, 200, request);
-
-  } catch (error) {
-    console.error(
-      "BONOMA REQUEST ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "BONOMA request failed."
-    }, 500, request);
-  }
-}
-
-// =====================================================
-// 23. SPONSOR REGISTRATION
-// SINGLE FUNCTION - DUPLICATE REMOVED
-// =====================================================
-
-async function registerSponsor(request, env) {
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const name = cleanText(
-    body.name || body.contact_name || body.owner_name,
-    120
-  );
-
-  const organization = cleanText(
-    body.organization || body.company,
-    180
-  );
-
-  const phone = cleanText(
-    body.phone || body.contact,
-    50
-  );
-
-  const email = cleanText(body.email, 150);
-  const description = cleanText(body.description, 2000);
-
-  const amount = validAmount(body.amount);
-  const currency = normalizeCurrency(body.currency || "RWF");
-  const language = normalizeLanguage(body.language);
-
-  const paymentMethod = normalizePaymentMethod(
-    body.paymentMethod || body.payment_method
-  );
-
-  if (
-    !name ||
-    !organization ||
-    !phone ||
-    !amount ||
-    !currency ||
-    !paymentMethod
-  ) {
-    return json({
-      success: false,
-      error: "Sponsor details, amount, currency and payment method are required."
-    }, 400, request);
-  }
-
-  const reference = makeReference("SP-");
-
-  try {
-    const db = getDB(env);
-
-    await ensureDatabaseReady(db);
-
-    await insertCompatible(db, "sponsors", {
-      reference,
-      organization,
-      name,
-      contact_name: name,
-      owner_name: name,
-      contact: phone,
-      phone,
-      email,
-      description,
-      currency,
-      amount,
-      payment_method: paymentMethod,
-      language,
-      status: "PENDING",
-      payment_status: "PENDING",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    });
-
-    const paymentInstructions = getPaymentInstructions(
-      language,
-      paymentMethod,
-      reference,
-      amount,
-      currency
-    );
-
-    return json({
-      success: true,
-      message: paymentInstructions.status,
-      reference,
-      amount,
-      currency,
-      paymentMethod,
-      language,
-      direction: paymentInstructions.direction,
-      paymentInstructions,
-      status: "PENDING",
-      paymentStatus: "PENDING"
-    }, 200, repaymentStatus: "PENDING"
-    }, 200, request);
-
-  } catch (error) {
-    return json({
-      success: false,
-      error: "Sponsor registration failed."
-    }, 500, request);
-  }
-}
-
-
-// =====================================================
-// 23. SPONSOR REGISTRATION
-// =====================================================
-
-  const name = cleanText(
-    body.name || body.contact_name || body.owner_name,
-    120
-  );
-
-  const organization = cleanText(
-    body.organization || body.company,
-    180
-  );
-
-  const phone = cleanText(
-    body.phone || body.contact,
-    50
-  );
-
-  const email = cleanText(body.email, 150);
-  const description = cleanText(body.description, 2000);
-
-  const amount = validAmount(body.amount);
-  const currency = normalizeCurrency(body.currency || "RWF");
-  const language = normalizeLanguage(body.language);
-
-  const paymentMethod = normalizePaymentMethod(
-    body.paymentMethod || body.payment_method
-  );
-
-  if (
-    !name ||
-    !organization ||
-    !phone ||
-    !amount ||
-    !currency ||
-    !paymentMethod
-  ) {
-    return json({
-      success: false,
-      error: "Sponsor details, amount, currency and payment method are required."
-    }, 400, request);
-  }
-
-  const reference = makeReference("SP-");
-
-  try {
-    const db = getDB(env);
-
-    await ensureDatabaseReady(db);
-
-    await insertCompatible(db, "sponsors", {
-      reference,
-      organization,
-      name,
-      contact_name: name,
-      owner_name: name,
-      contact: phone,
-      phone,
-      email,
-      description,
-      currency,
-      amount,
-      payment_method: paymentMethod,
-      language,
-      status: "PENDING",
-      payment_status: "PENDING",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    });
-
-    const paymentInstructions = getPaymentInstructions(
-      language,
-      paymentMethod,
-      reference,
-      amount,
-      currency
-    );
-
-    return json({
-      success: true,
-      message: paymentInstructions.status,
-      reference,
-      amount,
-      currency,
-      paymentMethod,
-      language,
-      direction: paymentInstructions.direction,
-      paymentInstructions,
-      status: "PENDING",
-      paymentStatus: "PENDING"
-    }, 200, request);
-
-  } catch (error) {
-    console.error(
-      "SPONSOR REGISTRATION ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Sponsor registration failed."
-    }, 500, request);
-  }
-}
-
-// =====================================================
-// END OF PART 2 OF 4
+// END OF PART 2A
 // =====================================================
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
-// PART 3 OF 4
-// PAYMENT VERIFICATION + TREASURY WITHDRAWALS
+// PART 3 OF 4 — PAYMENT VERIFICATION + TREASURY
+// + WITHDRAWAL REQUESTS (CORRECTED)
 // =====================================================
 
-// =====================================================
-// 24. FIND PAYMENT SOURCE
-// =====================================================
-
-async function findPaymentSource(db, reference) {
-  const safeReference = cleanText(reference, 100);
-
-  if (!safeReference) return null;
-
-  const tables = [
-    "advertisers",
-    "bonoma_requests",
-    "sponsors"
-  ];
-
-  for (const table of tables) {
-    const result = await db.prepare(`
-      SELECT *
-      FROM "${table}"
-      WHERE reference = ?
-      LIMIT 1
-    `).bind(safeReference).first();
-
-    if (result) {
-      return { table, record: result };
-    }
-  }
-
-  return null;
+// PART 1 ifite json(); PART 3 ikoresha jsonResponse().
+function jsonResponse(data, status = 200, request = null) {
+  return json(data, status, request);
 }
 
+
 // =====================================================
-// 25. VERIFY PAYMENT - ADMIN ONLY
+// 21. FIND PAYMENT SOURCE
+// =====================================================
+
+async function findPaymentSource(db, reference, sourceType = "") {
+  const tables = {
+    advertising: "advertisers",
+    advertisers: "advertisers",
+    bonoma: "bonoma_requests",
+    bonoma_requests: "bonoma_requests",
+    sponsor: "sponsors",
+    sponsors: "sponsors"
+  };
+
+  const selectedTable = tables[String(sourceType || "").toLowerCase()];
+
+  if (sourceType && !selectedTable) {
+    return { success: false, error: "INVALID_PAYMENT_SOURCE" };
+  }
+
+  if (selectedTable) {
+    const record = await db.prepare(`
+      SELECT *
+      FROM ${selectedTable}
+      WHERE reference = ?
+      LIMIT 1
+    `).bind(reference).first();
+
+    if (!record) {
+      return { success: false, error: "PAYMENT_NOT_FOUND" };
+    }
+
+    return { success: true, table: selectedTable, record };
+  }
+
+  const found = [];
+
+  for (const table of ["advertisers", "bonoma_requests", "sponsors"]) {
+    const record = await db.prepare(`
+      SELECT *
+      FROM ${table}
+      WHERE reference = ?
+      LIMIT 1
+    `).bind(reference).first();
+
+    if (record) found.push({ table, record });
+  }
+
+  if (found.length === 0) {
+    return { success: false, error: "PAYMENT_NOT_FOUND" };
+  }
+
+  if (found.length > 1) {
+    return { success: false, error: "REFERENCE_IS_AMBIGUOUS" };
+  }
+
+  return {
+    success: true,
+    table: found[0].table,
+    record: found[0].record
+  };
+}
+
+
+// =====================================================
+// 22. VERIFY INCOME PAYMENT — ADMIN ONLY
 // =====================================================
 
 async function verifyIncomePayment(request, env) {
-  const admin = await requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
 
-  if (!admin) {
-    return json({
-      success: false,
-      error: "Unauthorized. Admin access required."
-    }, 401, request);
-  }
-
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const reference = cleanText(body.reference, 100);
-
-  const adminNote = cleanText(
-    body.note || body.admin_note ||
-    "Payment manually verified by Admin.",
-    500
-  );
-
-  if (!reference) {
-    return json({
-      success: false,
-      error: "Payment reference is required."
-    }, 400, request);
+  if (!auth || auth.success === false) {
+    return jsonResponse({ success: false, error: "UNAUTHORIZED" }, 401, request);
   }
 
   try {
     const db = getDB(env);
-
     await ensureDatabaseReady(db);
 
-    const source = await findPaymentSource(db, reference);
+    const body = await readJson(request);
 
-    if (!source) {
-      return json({
-        success: false,
-        error: "Payment reference not found."
-      }, 404, request);
+    const reference = cleanText(body.reference, 100);
+    const sourceType = cleanText(
+      body.sourceType || body.source_type || "",
+      40
+    ).toLowerCase();
+    const note = cleanText(body.note || "", 500);
+
+    if (!reference) {
+      return jsonResponse({ success: false, error: "REFERENCE_REQUIRED" }, 400, request);
     }
 
+    const source = await findPaymentSource(db, reference, sourceType);
+
+    if (!source.success) {
+      return jsonResponse({ success: false, error: source.error }, 404, request);
+    }
+
+    const table = source.table;
     const record = source.record;
 
-    if (
-      String(record.payment_status || "").toUpperCase() === "PAID" ||
-      String(record.status || "").toUpperCase() === "PAID"
-    ) {
-      return json({
+    const currentStatus = String(
+      record.payment_status || record.status || "PENDING"
+    ).toUpperCase();
+
+    if (["PAID", "COMPLETED", "CONFIRMED"].includes(currentStatus)) {
+      return jsonResponse({
         success: true,
         alreadyVerified: true,
-        reference,
-        status: "PAID",
-        message: "This payment has already been verified."
+        message: "PAYMENT_ALREADY_VERIFIED",
+        reference
       }, 200, request);
     }
 
-    const amount = validAmount(
-      record.amount ?? record.price
-    );
-
-    const currency = normalizeCurrency(
-      record.currency || "RWF"
-    );
-
-    if (!amount || !currency) {
-      return json({
+    if (!["PENDING", "UNPAID"].includes(currentStatus)) {
+      return jsonResponse({
         success: false,
-        error: "Invalid payment amount or currency."
-      }, 400, request);
-    }
-
-    const now = new Date().toISOString();
-
-    // Insert Treasury income first.
-    // The source is marked PAID only if the matching
-    // Treasury income exists.
-    //
-    // D1 batch makes both operations atomic.
-
-    const insertIncome = db.prepare(`
-      INSERT INTO treasury_transactions (
-        reference,
-        source_type,
-        source_reference,
-        transaction_type,
-        description,
-        currency,
-        amount,
-        status,
-        created_at
-      )
-      SELECT
-        ?,
-        ?,
-        ?,
-        'INCOME',
-        ?,
-        ?,
-        ?,
-        'COMPLETED',
-        ?
-      WHERE EXISTS (
-        SELECT 1
-        FROM "${source.table}"
-        WHERE reference = ?
-          AND COALESCE(payment_status, 'PENDING') != 'PAID'
-          AND COALESCE(status, 'PENDING') != 'PAID'
-      )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM treasury_transactions
-        WHERE reference = ?
-      )
-    `).bind(
-      reference,
-      source.table,
-      reference,
-      adminNote,
-      currency,
-      amount,
-      now,
-      reference,
-      reference
-    );
-
-    const updateSource = db.prepare(`
-      UPDATE "${source.table}"
-      SET
-        status = 'PAID',
-        payment_status = 'PAID',
-        updated_at = ?
-      WHERE reference = ?
-        AND COALESCE(payment_status, 'PENDING') != 'PAID'
-        AND COALESCE(status, 'PENDING') != 'PAID'
-        AND EXISTS (
-          SELECT 1
-          FROM treasury_transactions
-          WHERE reference = ?
-            AND source_type = ?
-            AND source_reference = ?
-            AND transaction_type = 'INCOME'
-            AND status = 'COMPLETED'
-        )
-    `).bind(
-      now,
-      reference,
-      reference,
-      source.table,
-      reference
-    );
-
-    const results = await db.batch([
-      insertIncome,
-      updateSource
-    ]);
-
-    const updated = results[1]?.meta?.changes || 0;
-
-    if (updated === 0) {
-      return json({
-        success: false,
-        error: "Payment status changed or Treasury entry could not be confirmed. Please reload and check."
+        error: "PAYMENT_NOT_PENDING",
+        currentStatus
       }, 409, request);
     }
 
-    await writeAuditLog(
-      db,
-      "PAYMENT_VERIFIED",
-      reference + " | " + adminNote
-    );
+    const amount = Number(record.amount ?? record.price ?? 0);
+    const currency = normalizeCurrency(record.currency || "RWF");
 
-    return json({
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !["RWF", "USD"].includes(currency)
+    ) {
+      return jsonResponse({
+        success: false,
+        error: "INVALID_PAYMENT_AMOUNT_OR_CURRENCY"
+      }, 400, request);
+    }
+
+    const description = note || `Verified payment from ${table}`;
+
+    // Batch ikora statements zombi muri transaction imwe.
+    const results = await db.batch([
+      db.prepare(`
+        UPDATE ${table}
+        SET status = 'PAID',
+            payment_status = 'PAID'
+        WHERE reference = ?
+          AND UPPER(COALESCE(payment_status, status, 'PENDING'))
+              IN ('PENDING', 'UNPAID')
+      `).bind(reference),
+
+      db.prepare(`
+        INSERT INTO treasury_transactions (
+          reference,
+          transaction_type,
+          source_type,
+          source_reference,
+          amount,
+          currency,
+          status,
+          description,
+          created_at
+        )
+        SELECT
+          ?,
+          'INCOME',
+          ?,
+          ?,
+          ?,
+          ?,
+          'COMPLETED',
+          ?,
+          CURRENT_TIMESTAMP
+        WHERE EXISTS (
+          SELECT 1
+          FROM ${table}
+          WHERE reference = ?
+            AND UPPER(COALESCE(payment_status, status, '')) = 'PAID'
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM treasury_transactions
+          WHERE source_type = ?
+            AND source_reference = ?
+            AND transaction_type = 'INCOME'
+        )
+      `).bind(
+        reference,
+        table,
+        reference,
+        amount,
+        currency,
+        description,
+        reference,
+        table,
+        reference
+      )
+    ]);
+
+    const updated = Number(results?.[0]?.meta?.changes || 0);
+    const inserted = Number(results?.[1]?.meta?.changes || 0);
+
+    if (updated < 1 || inserted < 1) {
+      return jsonResponse({
+        success: false,
+        error: "PAYMENT_VERIFICATION_NOT_COMPLETED"
+      }, 409, request);
+    }
+
+    return jsonResponse({
       success: true,
+      message: "PAYMENT_VERIFIED",
       reference,
+      sourceType: table,
       amount,
       currency,
-      status: "PAID",
-      verifiedAt: now,
-      message: "Payment successfully verified by Admin."
+      status: "PAID"
     }, 200, request);
 
   } catch (error) {
-    console.error(
-      "PAYMENT VERIFICATION ERROR:",
-      error.message
-    );
-
-    return json({
+    console.error("VERIFY PAYMENT ERROR:", error.message);
+    return jsonResponse({
       success: false,
-      error: "Payment verification failed."
+      error: "PAYMENT_VERIFICATION_FAILED"
     }, 500, request);
   }
 }
 
+
 // =====================================================
-// 26. TREASURY BALANCE CALCULATOR
+// 23. GET TREASURY BALANCE
 // =====================================================
 
-async function getTreasuryBalance(db, currency) {
-  const safeCurrency = normalizeCurrency(currency);
+async function getTreasuryBalance(db, currency = "RWF") {
+  await ensureDatabaseReady(db);
 
-  if (!safeCurrency) {
-    throw new Error("Invalid Treasury currency.");
-  }
+  const normalizedCurrency = normalizeCurrency(currency);
 
-  const result = await db.prepare(`
-    SELECT
-      COALESCE(SUM(
-        CASE
-          WHEN UPPER(transaction_type) IN ('INCOME', 'CREDIT')
-            AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
-          THEN amount
-
-          WHEN UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
-            AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
-          THEN -amount
-
-          ELSE 0
-        END
-      ), 0) AS ledger_balance,
-
-      COALESCE((
-        SELECT SUM(amount)
-        FROM withdrawal_requests
-        WHERE UPPER(currency) = ?
-          AND UPPER(status) = 'APPROVED'
-      ), 0) AS reserved_amount
-
+  const incomeResult = await db.prepare(`
+    SELECT COALESCE(SUM(amount), 0) AS total
     FROM treasury_transactions
     WHERE UPPER(currency) = ?
-  `).bind(
-    safeCurrency,
-    safeCurrency
-  ).first();
+      AND UPPER(transaction_type) IN ('INCOME', 'CREDIT')
+      AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
+  `).bind(normalizedCurrency).first();
 
-  const ledgerBalance = Number(
-    result?.ledger_balance || 0
-  );
+  const expenseResult = await db.prepare(`
+    SELECT COALESCE(SUM(amount), 0) AS total
+    FROM treasury_transactions
+    WHERE UPPER(currency) = ?
+      AND UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
+      AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
+  `).bind(normalizedCurrency).first();
 
-  const reservedAmount = Number(
-    result?.reserved_amount || 0
-  );
+  const reservedResult = await db.prepare(`
+    SELECT COALESCE(SUM(amount), 0) AS total
+    FROM withdrawal_requests
+    WHERE UPPER(currency) = ?
+      AND UPPER(status) = 'APPROVED'
+  `).bind(normalizedCurrency).first();
 
-  const availableBalance =
-    Math.round(
-      (ledgerBalance - reservedAmount) * 100
-    ) / 100;
+  const income = Number(incomeResult?.total || 0);
+  const expenses = Number(expenseResult?.total || 0);
+  const reserved = Number(reservedResult?.total || 0);
 
   return {
-    currency: safeCurrency,
-    ledgerBalance,
-    reservedAmount,
-    availableBalance
+    currency: normalizedCurrency,
+    income,
+    expenses,
+    reserved,
+    balance: income - expenses,
+    available: income - expenses - reserved
   };
 }
+
+
 // =====================================================
-// 27. CREATE WITHDRAWAL REQUEST
-// ADMIN ONLY
+// 24. CREATE WITHDRAWAL REQUEST — ADMIN ONLY
 // =====================================================
 
 async function createWithdrawalRequest(request, env) {
+  const auth = await requireAdmin(request, env);
 
-  const admin = await requireAdmin(request, env);
-
-  if (!admin) {
-    return json({
-      success: false,
-      error: "Unauthorized. Admin access required."
-    }, 401, request);
+  if (!auth || auth.success === false) {
+    return jsonResponse({ success: false, error: "UNAUTHORIZED" }, 401, request);
   }
-
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const name = cleanText(
-    body.name || body.account_name,
-    120
-  );
-
-  const phone = cleanText(
-    body.phone || body.account_number,
-    60
-  );
-
-  const method = cleanText(
-    body.method || body.payment_method,
-    50
-  ).toUpperCase();
-
-  const amount = validAmount(body.amount);
-
-  const currency = normalizeCurrency(
-    body.currency || "RWF"
-  );
-
-  const allowedMethods = [
-    "MTN_MOMO",
-    "AIRTEL_MONEY",
-    "BANK"
-  ];
-
-  if (
-    !name ||
-    !phone ||
-    !allowedMethods.includes(method) ||
-    !amount ||
-    !currency
-  ) {
-    return json({
-      success: false,
-      error: "Valid name, account details, method, amount and currency are required."
-    }, 400, request);
-  }
-
-  const reference = makeReference("WD-");
-  const now = new Date().toISOString();
 
   try {
     const db = getDB(env);
-
     await ensureDatabaseReady(db);
 
-    await insertCompatible(
-      db,
-      "withdrawal_requests",
-      {
+    const body = await readJson(request);
+
+    const accountName = cleanText(
+      body.account_name || body.accountName || body.name || "",
+      120
+    );
+
+    const accountNumber = cleanText(
+      body.account_number || body.accountNumber || body.phone || "",
+      100
+    );
+
+    const method = cleanText(
+      body.method || body.payment_method || "",
+      40
+    ).toUpperCase();
+
+    const amount = Number(body.amount || 0);
+    const currency = normalizeCurrency(body.currency || "RWF");
+
+    const allowedMethods = ["MTN_MOMO", "AIRTEL_MONEY", "BANK"];
+
+    if (!accountName || !accountNumber) {
+      return jsonResponse({ success: false, error: "ACCOUNT_DETAILS_REQUIRED" }, 400, request);
+    }
+
+    if (!allowedMethods.includes(method)) {
+      return jsonResponse({ success: false, error: "INVALID_WITHDRAWAL_METHOD" }, 400, request);
+    }
+
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !["RWF", "USD"].includes(currency)
+    ) {
+      return jsonResponse({ success: false, error: "INVALID_AMOUNT_OR_CURRENCY" }, 400, request);
+    }
+
+    const reference = makeReference("WD");
+
+    await db.prepare(`
+      INSERT INTO withdrawal_requests (
         reference,
-        account_name: name,
-        account_number: phone,
+        account_name,
+        account_number,
         method,
         amount,
         currency,
-        status: "PENDING",
-        notes: "",
-        created_at: now,
-        updated_at: now
-      }
-    );
+        status,
+        notes,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    `).bind(
+      reference,
+      accountName,
+      accountNumber,
+      method,
+      amount,
+      currency,
+      cleanText(body.notes || "", 500)
+    ).run();
 
-    await writeAuditLog(
-      db,
-      "WITHDRAWAL_CREATED",
-      reference + " | " + amount + " " + currency
-    );
-
-    return json({
+    return jsonResponse({
       success: true,
+      message: "WITHDRAWAL_REQUEST_CREATED",
       reference,
       amount,
       currency,
-      method,
-      status: "PENDING",
-      message: "Withdrawal request submitted. Admin approval is required."
+      status: "PENDING"
     }, 200, request);
 
   } catch (error) {
-    console.error(
-      "WITHDRAWAL REQUEST ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Could not create withdrawal request."
-    }, 500, request);
+    console.error("CREATE WITHDRAWAL ERROR:", error.message);
+    return jsonResponse({ success: false, error: "WITHDRAWAL_REQUEST_FAILED" }, 500, request);
   }
-    }
+}
+
 
 // =====================================================
-// 28. UPDATE WITHDRAWAL - ADMIN ONLY
+// 25. UPDATE WITHDRAWAL REQUEST
+// ACTIONS: APPROVE / REJECT / PAID
 // =====================================================
 
 async function updateWithdrawalRequest(request, env) {
-  const admin = await requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
 
-  if (!admin) {
-    return json({
-      success: false,
-      error: "Unauthorized. Admin access required."
-    }, 401, request);
-  }
-
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON request."
-    }, 400, request);
-  }
-
-  const reference = cleanText(body.reference, 100);
-
-  const action = cleanText(
-    body.action,
-    30
-  ).toUpperCase();
-
-  const note = cleanText(
-    body.note || body.admin_note || "",
-    500
-  );
-
-  const allowedActions = [
-    "APPROVE",
-    "REJECT",
-    "PAID"
-  ];
-
-  if (
-    !reference ||
-    !allowedActions.includes(action)
-  ) {
-    return json({
-      success: false,
-      error: "Valid reference and action are required."
-    }, 400, request);
+  if (!auth || auth.success === false) {
+    return jsonResponse({ success: false, error: "UNAUTHORIZED" }, 401, request);
   }
 
   try {
     const db = getDB(env);
-
     await ensureDatabaseReady(db);
+
+    const body = await readJson(request);
+
+    const reference = cleanText(body.reference, 100);
+    const action = cleanText(body.action, 30).toUpperCase();
+    const note = cleanText(body.note || "", 500);
+
+    if (!reference) {
+      return jsonResponse({ success: false, error: "REFERENCE_REQUIRED" }, 400, request);
+    }
+
+    if (!["APPROVE", "REJECT", "PAID"].includes(action)) {
+      return jsonResponse({ success: false, error: "INVALID_WITHDRAWAL_ACTION" }, 400, request);
+    }
 
     const withdrawal = await db.prepare(`
       SELECT *
@@ -2136,337 +1583,219 @@ async function updateWithdrawalRequest(request, env) {
     `).bind(reference).first();
 
     if (!withdrawal) {
-      return json({
-        success: false,
-        error: "Withdrawal request not found."
-      }, 404, request);
+      return jsonResponse({ success: false, error: "WITHDRAWAL_NOT_FOUND" }, 404, request);
     }
 
-    const currentStatus = String(
-      withdrawal.status || ""
-    ).toUpperCase();
+    const currentStatus = String(withdrawal.status || "PENDING").toUpperCase();
 
-    const currency = normalizeCurrency(
-      withdrawal.currency
-    );
-
-    const amount = validAmount(
-      withdrawal.amount
-    );
-
-    if (!amount || !currency) {
-      return json({
-        success: false,
-        error: "Invalid withdrawal amount or currency."
-      }, 400, request);
-    }
-
-    if (
-      currentStatus === "PAID" ||
-      currentStatus === "REJECTED"
-    ) {
-      return json({
-        success: false,
-        error: "This withdrawal request has already been finalized."
-      }, 409, request);
-    }
-
-    const now = new Date().toISOString();
-
-    // -----------------------------------------------
-    // APPROVE
-    // -----------------------------------------------
-
+    // APPROVE: SQL igenzura amafaranga ahari mu gihe status ihindurwa.
     if (action === "APPROVE") {
       if (currentStatus !== "PENDING") {
-        return json({
-          success: false,
-          error: "Only pending withdrawals can be approved."
-        }, 409, request);
+        return jsonResponse({ success: false, error: "WITHDRAWAL_NOT_PENDING" }, 409, request);
       }
 
-      const approval = await db.prepare(`
+      const currency = normalizeCurrency(withdrawal.currency || "RWF");
+      const amount = Number(withdrawal.amount || 0);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return jsonResponse({ success: false, error: "INVALID_WITHDRAWAL_AMOUNT" }, 400, request);
+      }
+
+      const result = await db.prepare(`
         UPDATE withdrawal_requests
-        SET
-          status = 'APPROVED',
-          notes = ?,
-          updated_at = ?
+        SET status = 'APPROVED',
+            notes = CASE WHEN ? = '' THEN notes ELSE ? END,
+            updated_at = CURRENT_TIMESTAMP
         WHERE reference = ?
-          AND status = 'PENDING'
-          AND amount > 0
-          AND currency = ?
+          AND UPPER(status) = 'PENDING'
           AND amount <= (
-            SELECT
-              COALESCE(SUM(
-                CASE
-                  WHEN UPPER(transaction_type) IN ('INCOME', 'CREDIT')
-                    AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
-                  THEN amount
-
-                  WHEN UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
-                    AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
-                  THEN -amount
-
-                  ELSE 0
-                END
-              ), 0)
-              -
-              COALESCE((
-                SELECT SUM(w.amount)
-                FROM withdrawal_requests w
-                WHERE UPPER(w.currency) = ?
-                  AND UPPER(w.status) = 'APPROVED'
-              ), 0)
-            FROM treasury_transactions
-            WHERE UPPER(currency) = ?
+            COALESCE((
+              SELECT SUM(amount)
+              FROM treasury_transactions
+              WHERE UPPER(currency) = ?
+                AND UPPER(transaction_type) IN ('INCOME', 'CREDIT')
+                AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
+            ), 0)
+            -
+            COALESCE((
+              SELECT SUM(amount)
+              FROM treasury_transactions
+              WHERE UPPER(currency) = ?
+                AND UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
+                AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
+            ), 0)
+            -
+            COALESCE((
+              SELECT SUM(amount)
+              FROM withdrawal_requests
+              WHERE UPPER(currency) = ?
+                AND UPPER(status) = 'APPROVED'
+            ), 0)
           )
-      `).bind(
-        note,
-        now,
-        reference,
-        currency,
-        currency,
-        currency
-      ).run();
+      `).bind(note, note, reference, currency, currency, currency).run();
 
-      if (!approval.meta?.changes) {
-        const balance = await getTreasuryBalance(
-          db,
-          currency
-        );
-
-        return json({
+      if (Number(result?.meta?.changes || 0) < 1) {
+        return jsonResponse({
           success: false,
-          error: "Insufficient Treasury balance or withdrawal status changed.",
-          reference,
-          requestedAmount: amount,
-          currency,
-          availableBalance: balance.availableBalance,
-          status: "PENDING"
+          error: "INSUFFICIENT_AVAILABLE_TREASURY_BALANCE_OR_STATUS_CHANGED"
         }, 409, request);
       }
 
-      const balance = await getTreasuryBalance(
-        db,
-        currency
-      );
-
-      await writeAuditLog(
-        db,
-        "WITHDRAWAL_APPROVED",
-        reference + " | " + amount + " " + currency + " | " + note
-      );
-
-      return json({
+      return jsonResponse({
         success: true,
+        message: "WITHDRAWAL_APPROVED",
         reference,
-        status: "APPROVED",
-        amount,
-        currency,
-        availableBalance: balance.availableBalance,
-        message: "Withdrawal approved and amount reserved in Treasury."
+        status: "APPROVED"
       }, 200, request);
     }
 
-    // -----------------------------------------------
     // REJECT
-    // -----------------------------------------------
-
     if (action === "REJECT") {
       if (currentStatus !== "PENDING") {
-        return json({
+        return jsonResponse({
           success: false,
-          error: "Only pending withdrawals can be rejected."
+          error: "ONLY_PENDING_WITHDRAWALS_CAN_BE_REJECTED"
         }, 409, request);
       }
 
-      const rejected = await db.prepare(`
+      const result = await db.prepare(`
         UPDATE withdrawal_requests
-        SET
-          status = 'REJECTED',
-          notes = ?,
-          updated_at = ?
+        SET status = 'REJECTED',
+            notes = CASE WHEN ? = '' THEN notes ELSE ? END,
+            updated_at = CURRENT_TIMESTAMP
         WHERE reference = ?
-          AND status = 'PENDING'
-      `).bind(
-        note,
-        now,
-        reference
-      ).run();
+          AND UPPER(status) = 'PENDING'
+      `).bind(note, note, reference).run();
 
-      if (!rejected.meta?.changes) {
-        return json({
-          success: false,
-          error: "Withdrawal status changed. Reload the request."
-        }, 409, request);
+      if (Number(result?.meta?.changes || 0) < 1) {
+        return jsonResponse({ success: false, error: "WITHDRAWAL_STATUS_CHANGED" }, 409, request);
       }
 
-      await writeAuditLog(
-        db,
-        "WITHDRAWAL_REJECTED",
-        reference + " | " + note
-      );
-
-      return json({
+      return jsonResponse({
         success: true,
+        message: "WITHDRAWAL_REJECTED",
         reference,
-        status: "REJECTED",
-        message: "Withdrawal request rejected."
+        status: "REJECTED"
       }, 200, request);
     }
 
-    // -----------------------------------------------
     // PAID
-    // Record the expense first.
-    // Mark the request PAID only if its matching
-    // Treasury expense exists.
-    // -----------------------------------------------
-
     if (action === "PAID") {
       if (currentStatus !== "APPROVED") {
-        return json({
+        return jsonResponse({
           success: false,
-          error: "Approve the withdrawal before marking it as paid."
+          error: "ONLY_APPROVED_WITHDRAWALS_CAN_BE_MARKED_PAID"
         }, 409, request);
       }
 
-      const insertExpense = db.prepare(`
-        INSERT INTO treasury_transactions (
-          reference,
-          source_type,
-          source_reference,
-          transaction_type,
-          description,
-          currency,
-          amount,
-          status,
-          created_at
-        )
-        SELECT
-          ?,
-          'WITHDRAWAL',
-          ?,
-          'EXPENSE',
-          ?,
-          ?,
-          ?,
-          'COMPLETED',
-          ?
-        WHERE EXISTS (
-          SELECT 1
-          FROM withdrawal_requests
-          WHERE reference = ?
-            AND status = 'APPROVED'
-        )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM treasury_transactions
-          WHERE reference = ?
-        )
-      `).bind(
-        reference,
-        reference,
-        note || "Approved withdrawal paid.",
-        currency,
-        amount,
-        now,
-        reference,
-        reference
-      );
+      const amount = Number(withdrawal.amount || 0);
+      const currency = normalizeCurrency(withdrawal.currency || "RWF");
 
-      const updatePaid = db.prepare(`
-        UPDATE withdrawal_requests
-        SET
-          status = 'PAID',
-          notes = ?,
-          updated_at = ?
-        WHERE reference = ?
-          AND status = 'APPROVED'
-          AND EXISTS (
-            SELECT 1
-            FROM treasury_transactions
-            WHERE reference = ?
-              AND source_type = 'WITHDRAWAL'
-              AND source_reference = ?
-              AND transaction_type = 'EXPENSE'
-              AND status = 'COMPLETED'
-          )
-      `).bind(
-        note,
-        now,
-        reference,
-        reference,
-        reference
-      );
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return jsonResponse({ success: false, error: "INVALID_WITHDRAWAL_AMOUNT" }, 400, request);
+      }
 
       const results = await db.batch([
-        insertExpense,
-        updatePaid
+        db.prepare(`
+          UPDATE withdrawal_requests
+          SET status = 'PAID',
+              notes = CASE WHEN ? = '' THEN notes ELSE ? END,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE reference = ?
+            AND UPPER(status) = 'APPROVED'
+        `).bind(note, note, reference),
+
+        db.prepare(`
+          INSERT INTO treasury_transactions (
+            reference,
+            transaction_type,
+            source_type,
+            source_reference,
+            amount,
+            currency,
+            status,
+            description,
+            created_at
+          )
+          SELECT
+            ?,
+            'EXPENSE',
+            'withdrawal',
+            ?,
+            ?,
+            ?,
+            'COMPLETED',
+            ?,
+            CURRENT_TIMESTAMP
+          WHERE EXISTS (
+            SELECT 1
+            FROM withdrawal_requests
+            WHERE reference = ?
+              AND UPPER(status) = 'PAID'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM treasury_transactions
+            WHERE source_type = 'withdrawal'
+              AND source_reference = ?
+              AND transaction_type = 'EXPENSE'
+          )
+        `).bind(
+          `WD-${reference}`,
+          reference,
+          amount,
+          currency,
+          note || "Approved treasury withdrawal",
+          reference,
+          reference
+        )
       ]);
 
-      if (!results[1]?.meta?.changes) {
-        return json({
+      const updated = Number(results?.[0]?.meta?.changes || 0);
+      const inserted = Number(results?.[1]?.meta?.changes || 0);
+
+      if (updated < 1 || inserted < 1) {
+        return jsonResponse({
           success: false,
-          error: "Withdrawal could not be finalized. Check its status and Treasury ledger."
+          error: "WITHDRAWAL_PAYMENT_RECORD_NOT_CREATED"
         }, 409, request);
       }
 
-      const balance = await getTreasuryBalance(
-        db,
-        currency
-      );
-
-      await writeAuditLog(
-        db,
-        "WITHDRAWAL_PAID",
-        reference + " | " + amount + " " + currency + " | " + note
-      );
-
-      return json({
+      return jsonResponse({
         success: true,
+        message: "WITHDRAWAL_MARKED_AS_PAID",
         reference,
-        status: "PAID",
         amount,
         currency,
-        availableBalance: balance.availableBalance,
-        message: "Withdrawal marked as paid. Treasury expense recorded."
+        status: "PAID"
       }, 200, request);
     }
 
   } catch (error) {
-    console.error(
-      "WITHDRAWAL UPDATE ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Could not update withdrawal request."
-    }, 500, request);
+    console.error("UPDATE WITHDRAWAL ERROR:", error.message);
+    return jsonResponse({ success: false, error: "WITHDRAWAL_UPDATE_FAILED" }, 500, request);
   }
 }
 
+
 // =====================================================
-// 29. LIST WITHDRAWAL REQUESTS - ADMIN ONLY
+// 26. LIST WITHDRAWAL REQUESTS — ADMIN ONLY
 // =====================================================
 
 async function listWithdrawalRequests(request, env) {
-  const admin = await requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
 
-  if (!admin) {
-    return json({
-      success: false,
-      error: "Unauthorized. Admin access required."
-    }, 401, request);
+  if (!auth || auth.success === false) {
+    return jsonResponse({ success: false, error: "UNAUTHORIZED" }, 401, request);
   }
 
   try {
     const db = getDB(env);
-
     await ensureDatabaseReady(db);
 
     const result = await db.prepare(`
       SELECT
+        id,
         reference,
         account_name,
         account_number,
@@ -2479,40 +1808,32 @@ async function listWithdrawalRequests(request, env) {
         updated_at
       FROM withdrawal_requests
       ORDER BY created_at DESC
-      LIMIT 300
+      LIMIT 500
     `).all();
 
-    const withdrawals = result.results || [];
-
-    return json({
+    return jsonResponse({
       success: true,
-      withdrawals,
-      total: withdrawals.length
+      withdrawals: result.results || [],
+      total: (result.results || []).length
     }, 200, request);
 
   } catch (error) {
-    console.error(
-      "WITHDRAWAL LIST ERROR:",
-      error.message
-    );
-
-    return json({
-      success: false,
-      error: "Could not load withdrawal requests."
-    }, 500, request);
+    console.error("LIST WITHDRAWALS ERROR:", error.message);
+    return jsonResponse({ success: false, error: "WITHDRAWAL_LIST_FAILED" }, 500, request);
   }
 }
 
+
 // =====================================================
 // END OF PART 3 OF 4
-// =====================================================
-      
-// =====================================================
+// PART 4 FOLLOWS
+// =====================================================// =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
-// PART 4 OF 4
-// ADMIN API + TREASURY + SERVICES + MAIN ROUTER
+// PART 4 OF 4 — ADMIN API + TREASURY + SERVICES + ROUTER
+// CORRECTED
 // =====================================================
+
 
 // =====================================================
 // 30. ADMIN: DASHBOARD STATISTICS
@@ -2521,7 +1842,7 @@ async function listWithdrawalRequests(request, env) {
 async function getAdminStats(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
@@ -2553,16 +1874,16 @@ async function getAdminStats(request, env) {
     const paidIncome = await db.prepare(`
       SELECT currency, SUM(amount) AS total
       FROM treasury_transactions
-      WHERE UPPER(transaction_type) = 'INCOME'
-        AND UPPER(status) = 'COMPLETED'
+      WHERE UPPER(transaction_type) IN ('INCOME', 'CREDIT')
+        AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
       GROUP BY currency
     `).all();
 
     const paidExpenses = await db.prepare(`
       SELECT currency, SUM(amount) AS total
       FROM treasury_transactions
-      WHERE UPPER(transaction_type) = 'EXPENSE'
-        AND UPPER(status) = 'COMPLETED'
+      WHERE UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
+        AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
       GROUP BY currency
     `).all();
 
@@ -2571,6 +1892,9 @@ async function getAdminStats(request, env) {
       FROM withdrawal_requests
       WHERE UPPER(status) IN ('PENDING', 'APPROVED')
     `).first();
+
+    const balanceRwf = await getTreasuryBalance(db, "RWF");
+    const balanceUsd = await getTreasuryBalance(db, "USD");
 
     await writeAuditLog(
       db,
@@ -2582,15 +1906,31 @@ async function getAdminStats(request, env) {
       success: true,
       stats: {
         totalQuestions: counts.usage_logs || 0,
+
+        // Kwamamaza: alias ifasha Admin UI ishaje.
+        totalAds: counts.advertisers || 0,
         totalAdvertisers: counts.advertisers || 0,
+
         totalBonomaRequests: counts.bonoma_requests || 0,
         totalSponsors: counts.sponsors || 0,
         totalWithdrawalRequests: counts.withdrawal_requests || 0,
+
         pendingWithdrawals: Number(
           pendingWithdrawals?.total || 0
         ),
+
         incomeByCurrency: paidIncome.results || [],
-        expensesByCurrency: paidExpenses.results || []
+        expensesByCurrency: paidExpenses.results || [],
+
+        // Amafaranga ntavangwa hagati ya RWF na USD.
+        totalRevenueRwf: balanceRwf.income,
+        totalRevenueUsd: balanceUsd.income,
+
+        treasuryBalanceRwf: balanceRwf.balance,
+        treasuryBalanceUsd: balanceUsd.balance,
+
+        treasuryAvailableRwf: balanceRwf.available,
+        treasuryAvailableUsd: balanceUsd.available
       }
     }, 200, request);
 
@@ -2604,6 +1944,7 @@ async function getAdminStats(request, env) {
   }
 }
 
+
 // =====================================================
 // 31. ADMIN: VIEW REGISTRATION RECORDS
 // =====================================================
@@ -2611,7 +1952,7 @@ async function getAdminStats(request, env) {
 async function getAdminRecords(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
@@ -2631,12 +1972,12 @@ async function getAdminRecords(request, env) {
     const records = {};
 
     for (const table of tables) {
-      const result = await db.prepare(
-        `SELECT *
-         FROM "${table}"
-         ORDER BY created_at DESC
-         LIMIT 200`
-      ).all();
+      const result = await db.prepare(`
+        SELECT *
+        FROM "${table}"
+        ORDER BY created_at DESC
+        LIMIT 200
+      `).all();
 
       records[table] = result.results || [];
     }
@@ -2662,6 +2003,7 @@ async function getAdminRecords(request, env) {
   }
 }
 
+
 // =====================================================
 // 32. ADMIN: TREASURY SUMMARY
 // =====================================================
@@ -2669,7 +2011,7 @@ async function getAdminRecords(request, env) {
 async function getTreasurySummary(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
@@ -2690,16 +2032,16 @@ async function getTreasurySummary(request, env) {
     const income = await db.prepare(`
       SELECT currency, SUM(amount) AS total
       FROM treasury_transactions
-      WHERE UPPER(transaction_type) = 'INCOME'
-        AND UPPER(status) = 'COMPLETED'
+      WHERE UPPER(transaction_type) IN ('INCOME', 'CREDIT')
+        AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
       GROUP BY currency
     `).all();
 
     const expenses = await db.prepare(`
       SELECT currency, SUM(amount) AS total
       FROM treasury_transactions
-      WHERE UPPER(transaction_type) = 'EXPENSE'
-        AND UPPER(status) = 'COMPLETED'
+      WHERE UPPER(transaction_type) IN ('EXPENSE', 'DEBIT')
+        AND UPPER(status) IN ('COMPLETED', 'CONFIRMED')
       GROUP BY currency
     `).all();
 
@@ -2713,13 +2055,19 @@ async function getTreasurySummary(request, env) {
       GROUP BY currency
     `).all();
 
+    const balanceRwf = await getTreasuryBalance(db, "RWF");
+    const balanceUsd = await getTreasuryBalance(db, "USD");
+
     return json({
       success: true,
       treasury: {
         incomeByCurrency: income.results || [],
         expensesByCurrency: expenses.results || [],
         pendingWithdrawalsByCurrency: pending.results || [],
-        transactions: transactions.results || []
+        transactions: transactions.results || [],
+
+        balanceRwf,
+        balanceUsd
       }
     }, 200, request);
 
@@ -2733,6 +2081,7 @@ async function getTreasurySummary(request, env) {
   }
 }
 
+
 // =====================================================
 // 33. ADMIN: AUDIT HISTORY
 // =====================================================
@@ -2740,7 +2089,7 @@ async function getTreasurySummary(request, env) {
 async function getAdminAudit(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
@@ -2773,16 +2122,17 @@ async function getAdminAudit(request, env) {
   }
 }
 
+
 // =====================================================
 // 34. ADMIN AND PUBLIC: LIST SERVICES
-// USE app_services - NOT services
+// USE app_services — NOT services
 // =====================================================
 
 async function listServices(request, env, adminOnly = false) {
   if (adminOnly) {
     const admin = await requireAdmin(request, env);
 
-    if (!admin) {
+    if (!admin || admin.success === false) {
       return json({
         success: false,
         error: "Unauthorized."
@@ -2798,15 +2148,51 @@ async function listServices(request, env, adminOnly = false) {
 
     if (adminOnly) {
       result = await db.prepare(`
-        SELECT *
+        SELECT
+          id,
+          service_key,
+          category,
+          name_rw,
+          name_en,
+          name_fr,
+          name_sw,
+          name_ar,
+          description_rw,
+          description_en,
+          description_fr,
+          description_sw,
+          description_ar,
+          price,
+          currency,
+          enabled,
+          created_at,
+          updated_at
         FROM app_services
         ORDER BY created_at DESC
         LIMIT 200
       `).all();
 
     } else {
+      // Public API: isubiza columns za serivisi gusa.
       result = await db.prepare(`
-        SELECT *
+        SELECT
+          service_key,
+          category,
+          name_rw,
+          name_en,
+          name_fr,
+          name_sw,
+          name_ar,
+          description_rw,
+          description_en,
+          description_fr,
+          description_sw,
+          description_ar,
+          price,
+          currency,
+          enabled,
+          created_at,
+          updated_at
         FROM app_services
         WHERE enabled = 1
         ORDER BY created_at DESC
@@ -2829,122 +2215,162 @@ async function listServices(request, env, adminOnly = false) {
   }
 }
 
+
 // =====================================================
 // 35. ADMIN: ADD OR UPDATE SERVICE
-// USE EXISTING app_services COLUMNS
+// PRICE + CURRENCY INCLUDED
 // =====================================================
 
 async function saveService(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
     }, 401, request);
   }
 
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON."
-    }, 400, request);
-  }
-
-  const category = normalizeCategory(body.category);
-
-  const language = normalizeLanguage(
-    body.language || "rw"
-  );
-
-  const id = cleanText(
-    body.id || body.service_key,
-    100
-  ) || makeReference("SRV-");
-
-  const nameColumns = {
-    Kinyarwanda: "name_rw",
-    English: "name_en",
-    French: "name_fr",
-    Kiswahili: "name_sw",
-    Arabic: "name_ar"
-  };
-
-  const descriptionColumns = {
-    Kinyarwanda: "description_rw",
-    English: "description_en",
-    French: "description_fr",
-    Kiswahili: "description_sw",
-    Arabic: "description_ar"
-  };
-
-  const names = {
-    name_rw: cleanText(body.name_rw, 120),
-    name_en: cleanText(body.name_en, 120),
-    name_fr: cleanText(body.name_fr, 120),
-    name_sw: cleanText(body.name_sw, 120),
-    name_ar: cleanText(body.name_ar, 120)
-  };
-
-  const descriptions = {
-    description_rw: cleanText(body.description_rw, 1000),
-    description_en: cleanText(body.description_en, 1000),
-    description_fr: cleanText(body.description_fr, 1000),
-    description_sw: cleanText(body.description_sw, 1000),
-    description_ar: cleanText(body.description_ar, 1000)
-  };
-
-  const selectedNameColumn = nameColumns[language];
-  const selectedDescriptionColumn =
-    descriptionColumns[language];
-
-  if (!names[selectedNameColumn]) {
-    names[selectedNameColumn] = cleanText(
-      body.name,
-      120
-    );
-  }
-
-  if (!descriptions[selectedDescriptionColumn]) {
-    descriptions[selectedDescriptionColumn] =
-      cleanText(body.description, 1000);
-  }
-
-  const hasName = Object.values(names).some(Boolean);
-  const hasDescription =
-    Object.values(descriptions).some(Boolean);
-
-  if (!hasName || !hasDescription) {
-    return json({
-      success: false,
-      error: "Service name and description are required."
-    }, 400, request);
-  }
-
-  const enabled =
-    body.active === false ||
-    body.active === 0 ||
-    body.active === "false" ||
-    body.enabled === false ||
-    body.enabled === 0 ||
-    body.enabled === "false"
-      ? 0
-      : 1;
-
-  const now = new Date().toISOString();
-
   try {
+    const body = await readJson(request);
+
+    if (!body || typeof body !== "object") {
+      return json({
+        success: false,
+        error: "Invalid JSON."
+      }, 400, request);
+    }
+
+    const category = normalizeCategory(body.category);
+
+    const language = normalizeLanguage(
+      body.language || "rw"
+    );
+
+    const id = cleanText(
+      body.id || body.service_key,
+      100
+    ) || makeReference("SRV-");
+
+    const nameColumns = {
+      Kinyarwanda: "name_rw",
+      English: "name_en",
+      French: "name_fr",
+      Kiswahili: "name_sw",
+      Arabic: "name_ar"
+    };
+
+    const descriptionColumns = {
+      Kinyarwanda: "description_rw",
+      English: "description_en",
+      French: "description_fr",
+      Kiswahili: "description_sw",
+      Arabic: "description_ar"
+    };
+
+    const names = {
+      name_rw: cleanText(body.name_rw, 120),
+      name_en: cleanText(body.name_en, 120),
+      name_fr: cleanText(body.name_fr, 120),
+      name_sw: cleanText(body.name_sw, 120),
+      name_ar: cleanText(body.name_ar, 120)
+    };
+
+    const descriptions = {
+      description_rw: cleanText(body.description_rw, 1000),
+      description_en: cleanText(body.description_en, 1000),
+      description_fr: cleanText(body.description_fr, 1000),
+      description_sw: cleanText(body.description_sw, 1000),
+      description_ar: cleanText(body.description_ar, 1000)
+    };
+
+    const selectedNameColumn = nameColumns[language];
+    const selectedDescriptionColumn =
+      descriptionColumns[language];
+
+    if (!names[selectedNameColumn]) {
+      names[selectedNameColumn] = cleanText(
+        body.name,
+        120
+      );
+    }
+
+    if (!descriptions[selectedDescriptionColumn]) {
+      descriptions[selectedDescriptionColumn] =
+        cleanText(body.description, 1000);
+    }
+
+    const hasName = Object.values(names).some(Boolean);
+    const hasDescription =
+      Object.values(descriptions).some(Boolean);
+
+    if (!hasName || !hasDescription) {
+      return json({
+        success: false,
+        error: "Service name and description are required."
+      }, 400, request);
+    }
+
+    const enabled =
+      body.active === false ||
+      body.active === 0 ||
+      body.active === "false" ||
+      body.enabled === false ||
+      body.enabled === 0 ||
+      body.enabled === "false"
+        ? 0
+        : 1;
+
+    // Igiciro cya 0 cyemewe kuri serivisi y'ubuntu.
+    const rawPrice =
+      body.price === undefined ||
+      body.price === null ||
+      body.price === ""
+        ? null
+        : Number(body.price);
+
+    if (
+      rawPrice !== null &&
+      (
+        !Number.isFinite(rawPrice) ||
+        rawPrice < 0 ||
+        rawPrice > 1000000000
+      )
+    ) {
+      return json({
+        success: false,
+        error: "INVALID_SERVICE_PRICE"
+      }, 400, request);
+    }
+
     const db = getDB(env);
     await ensureDatabaseReady(db);
 
     const existing = await db.prepare(`
-      SELECT id
+      SELECT id, price, currency
       FROM app_services
       WHERE service_key = ?
       LIMIT 1
     `).bind(id).first();
+
+    // Niba Admin atohereje price/currency mu update,
+    // ntidusibe igiciro cyari gisanzweho.
+    const price = rawPrice !== null
+      ? rawPrice
+      : Number(existing?.price ?? 0);
+
+    const currency = normalizeCurrency(
+      body.currency || existing?.currency || "RWF"
+    );
+
+    if (!["RWF", "USD"].includes(currency)) {
+      return json({
+        success: false,
+        error: "INVALID_SERVICE_CURRENCY"
+      }, 400, request);
+    }
+
+    const now = new Date().toISOString();
 
     if (existing) {
       await db.prepare(`
@@ -2961,6 +2387,8 @@ async function saveService(request, env) {
           description_fr = ?,
           description_sw = ?,
           description_ar = ?,
+          price = ?,
+          currency = ?,
           enabled = ?,
           updated_at = ?
         WHERE service_key = ?
@@ -2976,6 +2404,8 @@ async function saveService(request, env) {
         descriptions.description_fr,
         descriptions.description_sw,
         descriptions.description_ar,
+        price,
+        currency,
         enabled,
         now,
         id
@@ -2987,6 +2417,8 @@ async function saveService(request, env) {
         category,
         ...names,
         ...descriptions,
+        price,
+        currency,
         enabled,
         created_at: now,
         updated_at: now
@@ -3004,6 +2436,8 @@ async function saveService(request, env) {
       id,
       service_key: id,
       category,
+      price,
+      currency,
       enabled,
       active: enabled,
       message: existing
@@ -3021,6 +2455,7 @@ async function saveService(request, env) {
   }
 }
 
+
 // =====================================================
 // 36. ADMIN: ACTIVATE / DEACTIVATE SERVICE
 // =====================================================
@@ -3028,45 +2463,45 @@ async function saveService(request, env) {
 async function changeServiceStatus(request, env) {
   const admin = await requireAdmin(request, env);
 
-  if (!admin) {
+  if (!admin || admin.success === false) {
     return json({
       success: false,
       error: "Unauthorized."
     }, 401, request);
   }
 
-  const body = await readJson(request);
-
-  if (!body) {
-    return json({
-      success: false,
-      error: "Invalid JSON."
-    }, 400, request);
-  }
-
-  const id = cleanText(
-    body.id || body.service_key,
-    100
-  );
-
-  const enabled =
-    body.active === true ||
-    body.active === 1 ||
-    body.active === "true" ||
-    body.enabled === true ||
-    body.enabled === 1 ||
-    body.enabled === "true"
-      ? 1
-      : 0;
-
-  if (!id) {
-    return json({
-      success: false,
-      error: "Service ID is required."
-    }, 400, request);
-  }
-
   try {
+    const body = await readJson(request);
+
+    if (!body || typeof body !== "object") {
+      return json({
+        success: false,
+        error: "Invalid JSON."
+      }, 400, request);
+    }
+
+    const id = cleanText(
+      body.id || body.service_key,
+      100
+    );
+
+    const enabled =
+      body.active === true ||
+      body.active === 1 ||
+      body.active === "true" ||
+      body.enabled === true ||
+      body.enabled === 1 ||
+      body.enabled === "true"
+        ? 1
+        : 0;
+
+    if (!id) {
+      return json({
+        success: false,
+        error: "Service ID is required."
+      }, 400, request);
+    }
+
     const db = getDB(env);
     await ensureDatabaseReady(db);
 
@@ -3122,6 +2557,7 @@ async function changeServiceStatus(request, env) {
   }
 }
 
+
 // =====================================================
 // 37. MAIN ROUTER
 // =====================================================
@@ -3129,7 +2565,10 @@ async function changeServiceStatus(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // FIX: regex yari yanditse nabi yakosowe.
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
     const method = request.method.toUpperCase();
 
     try {
@@ -3237,102 +2676,4 @@ export default {
       if (
         method === "GET" &&
         ["/admin/treasury", "/api/admin/treasury"].includes(path)
-      ) {
-        return await getTreasurySummary(request, env);
-      }
-
-      // ADMIN AUDIT HISTORY
-      if (
-        method === "GET" &&
-        ["/admin/audit", "/api/admin/audit"].includes(path)
-      ) {
-        return await getAdminAudit(request, env);
-      }
-
-      // ADMIN WITHDRAWAL LIST
-      if (
-        method === "GET" &&
-        ["/admin/withdrawals", "/api/admin/withdrawals"].includes(path)
-      ) {
-        return await listWithdrawalRequests(request, env);
-      }
-
-      // ADMIN PAYMENT VERIFICATION
-      if (
-        method === "POST" &&
-        [
-          "/admin/verify-payment",
-          "/api/admin/verify-payment"
-        ].includes(path)
-      ) {
-        return await verifyIncomePayment(request, env);
-      }
-
-      // ADMIN WITHDRAWAL UPDATE
-      if (
-        method === "POST" &&
-        [
-          "/admin/update-withdrawal",
-          "/api/admin/update-withdrawal"
-        ].includes(path)
-      ) {
-        return await updateWithdrawalRequest(request, env);
-      }
-
-      // ADMIN SERVICES LIST
-      if (
-        method === "GET" &&
-        [
-          "/admin/services",
-          "/api/admin/services"
-        ].includes(path)
-      ) {
-        return await listServices(request, env, true);
-      }
-
-      // ADMIN SAVE SERVICE
-      if (
-        method === "POST" &&
-        [
-          "/admin/services/save",
-          "/api/admin/services/save"
-        ].includes(path)
-      ) {
-        return await saveService(request, env);
-      }
-
-      // ADMIN CHANGE SERVICE STATUS
-      if (
-        method === "POST" &&
-        [
-          "/admin/services/status",
-          "/api/admin/services/status"
-        ].includes(path)
-      ) {
-        return await changeServiceStatus(request, env);
-      }
-
-      return json({
-        success: false,
-        error: "Route not found.",
-        path
-      }, 404, request);
-
-    } catch (error) {
-      console.error(
-        "WORKER ROUTER ERROR:",
-        error.message
-      );
-
-      return json({
-        success: false,
-        error: "Internal server error."
-      }, 500, request);
-    }
-  }
-};
-
-// =====================================================
-// ☀️ END OF URUMURI AI WORKER 3.5.2
-// =====================================================
-      
+     
