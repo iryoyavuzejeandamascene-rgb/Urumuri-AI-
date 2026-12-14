@@ -1496,8 +1496,9 @@ function renderChat() {
   messageList.scrollTop = messageList.scrollHeight;
 }
 
+
 // =====================================================
-// 16. SEND MESSAGE TO URUMURI AI
+// 16. SEND MESSAGE TO URUMURI AI - CORRECTED
 // =====================================================
 
 async function sendMessage() {
@@ -1511,9 +1512,14 @@ async function sendMessage() {
   const question = input.value.trim();
   if (!question) return;
 
-  sendingMessage = true;
+  const languageAtSend = currentLanguage;
+  const t = translations[languageAtSend];
 
-  if (sendButton) sendButton.disabled = true;
+  sendingMessage = true;
+  if (sendButton) {
+    sendButton.disabled = true;
+    sendButton.textContent = t.sending;
+  }
 
   chatHistory.push({
     sender: "user",
@@ -1526,40 +1532,56 @@ async function sendMessage() {
 
   chatHistory.push({
     sender: "bot",
-    text: translations[currentLanguage].sending
+    text: t.sending
   });
 
   renderChat();
 
+  let timeoutId;
+
   try {
-    const response = await fetch(WORKER_URL + "/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        question: question,
-        message: question,
-        prompt: question,
-        category: selectedCategory,
-        language: currentLanguage
-      })
-    });
+    const controller = new AbortController();
+
+    timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 45000);
+
+    const response = await fetch(
+      WORKER_URL + "/chat",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          question: question,
+          message: question,
+          prompt: question,
+          category: selectedCategory,
+          language: languageAtSend
+        }),
+        signal: controller.signal
+      }
+    );
 
     const rawText = await response.text();
 
     let data;
+
     try {
       data = JSON.parse(rawText);
     } catch (error) {
-      throw new Error(translations[currentLanguage].noJson);
+      throw new Error(
+        "HTTP " + response.status +
+        ": Server ntiyagaruye JSON. " +
+        rawText.slice(0, 200)
+      );
     }
 
     if (!response.ok || data.success === false) {
       throw new Error(
-        data.error ||
-        data.message ||
-        translations[currentLanguage].chatError
+        "HTTP " + response.status + ": " +
+        (data.error || data.message || "Server error")
       );
     }
 
@@ -1576,28 +1598,54 @@ async function sendMessage() {
       ));
 
     if (!answer) {
-      throw new Error(translations[currentLanguage].noAnswer);
+      throw new Error(
+        "Server yasubije ariko nta gisubizo cya AI kirimo."
+      );
     }
 
-    chatHistory[waitingIndex].text = String(answer);
+    if (chatHistory[waitingIndex]) {
+      chatHistory[waitingIndex].text = String(answer);
+    }
 
     renderChat();
     saveCurrentChat();
 
   } catch (error) {
-    chatHistory[waitingIndex].text =
-      translations[currentLanguage].chatError +
-      " " +
-      (error.message || "");
+
+    let errorMessage;
+
+    if (error.name === "AbortError") {
+      errorMessage =
+        "Igihe cyo gutegereza cyarangiye. Ongera ugerageze.";
+    } else if (
+      error instanceof TypeError
+    ) {
+      errorMessage =
+        "Ntibyashobotse kugera kuri Worker. Reba internet, CORS na Worker.";
+    } else {
+      errorMessage = error.message || t.chatError;
+    }
+
+    if (chatHistory[waitingIndex]) {
+      chatHistory[waitingIndex].text =
+        t.chatError + "\n" + errorMessage;
+    }
 
     renderChat();
 
   } finally {
+
+    clearTimeout(timeoutId);
+
     sendingMessage = false;
 
-    if (sendButton) sendButton.disabled = false;
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = t.send;
+    }
   }
 }
+  
 
 // =====================================================
 // 17. ENTER KEY TO SEND MESSAGE
