@@ -1166,6 +1166,477 @@ async function handleAIChat(request, env) {
 // =====================================================
 // ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
 // VERSION 3.5.2
+// PART 2B OF 4
+// ADVERTISING + BONOMA + SPONSORS
+// =====================================================
+
+// =====================================================
+// 21. ADVERTISING PRICES
+// =====================================================
+
+const ADVERTISING_PRICES = {
+  RWANDA: {
+    currency: "RWF",
+    daily: 500,
+    weekly: 3000,
+    monthly: 12000
+  },
+
+  INTERNATIONAL: {
+    currency: "USD",
+    daily: 5,
+    weekly: 30,
+    monthly: 120
+  }
+};
+
+function getAdvertisingPrice(country, duration) {
+  const safeCountry = cleanText(country, 60).toUpperCase();
+
+  const safeDuration = cleanText(
+    duration,
+    30
+  ).toLowerCase();
+
+  const isRwanda =
+    safeCountry === "RWANDA" ||
+    safeCountry === "RW";
+
+  const priceGroup = isRwanda
+    ? ADVERTISING_PRICES.RWANDA
+    : ADVERTISING_PRICES.INTERNATIONAL;
+
+  if (
+    !["daily", "weekly", "monthly"].includes(safeDuration)
+  ) {
+    return null;
+  }
+
+  return {
+    currency: priceGroup.currency,
+    amount: priceGroup[safeDuration],
+    duration: safeDuration
+  };
+}
+
+// =====================================================
+// 22. ADVERTISING REGISTRATION
+// PUBLIC REGISTRATION - PENDING ONLY
+// =====================================================
+
+async function registerAdvertiser(request, env) {
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const ownerName = cleanText(
+    body.name || body.owner_name,
+    120
+  );
+
+  const phone = cleanText(
+    body.phone || body.contact,
+    40
+  );
+
+  const email = cleanText(
+    body.email,
+    150
+  );
+
+  const business = cleanText(
+    body.business || body.business_name,
+    160
+  );
+
+  const country = cleanText(
+    body.country,
+    60
+  );
+
+  const duration = cleanText(
+    body.duration,
+    30
+  ).toLowerCase();
+
+  const message = cleanText(
+    body.message || body.description || business,
+    1000
+  );
+
+  const language = normalizeLanguage(
+    body.language
+  );
+
+  const paymentMethod = normalizePaymentMethod(
+    body.paymentMethod || body.payment_method
+  );
+
+  if (
+    !ownerName ||
+    !phone ||
+    !business ||
+    !country ||
+    !paymentMethod
+  ) {
+    return json({
+      success: false,
+      error: "Name, phone, business, country and payment method are required."
+    }, 400, request);
+  }
+
+  const pricing = getAdvertisingPrice(
+    country,
+    duration
+  );
+
+  if (!pricing) {
+    return json({
+      success: false,
+      error: "Invalid advertising duration."
+    }, 400, request);
+  }
+
+  const durationDays = {
+    daily: 1,
+    weekly: 7,
+    monthly: 30
+  }[duration];
+
+  const reference = makeReference("AD-");
+
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    await insertCompatible(db, "advertisers", {
+      name: ownerName,
+      contact: phone,
+      country,
+      duration,
+      message,
+      price: pricing.amount,
+      currency: pricing.currency,
+
+      reference,
+      owner_name: ownerName,
+      business,
+      business_name: business,
+      phone,
+      email,
+      advert_type: duration,
+      duration_days: durationDays,
+      days: durationDays,
+      amount: pricing.amount,
+      payment_method: paymentMethod,
+      language,
+      status: "PENDING",
+      payment_status: "PENDING",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    });
+
+    const paymentInstructions = getPaymentInstructions(
+      language,
+      paymentMethod,
+      reference,
+      pricing.amount,
+      pricing.currency
+    );
+
+    return json({
+      success: true,
+      message: paymentInstructions.status,
+      reference,
+      amount: pricing.amount,
+      currency: pricing.currency,
+      duration,
+      paymentMethod,
+      language,
+      direction: paymentInstructions.direction,
+      paymentInstructions,
+      status: "PENDING",
+      paymentStatus: "PENDING"
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "ADVERTISER REGISTRATION ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Advertising registration failed."
+    }, 500, request);
+  }
+}
+
+// =====================================================
+// 23. BONOMA / PREMIUM ACCESS
+// FIXED PRICE: 200 RWF
+// =====================================================
+
+const BONOMA_PRICE = 200;
+const BONOMA_CURRENCY = "RWF";
+
+async function createBonomaRequest(request, env) {
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const name = cleanText(
+    body.name || body.user_name,
+    120
+  );
+
+  const contact = cleanText(
+    body.phone || body.contact,
+    50
+  );
+
+  const requestedContent = cleanText(
+    body.question ||
+    body.requested_content ||
+    body.description,
+    2000
+  );
+
+  const language = normalizeLanguage(
+    body.language
+  );
+
+  const paymentMethod = normalizePaymentMethod(
+    body.paymentMethod || body.payment_method
+  );
+
+  if (
+    !name ||
+    !contact ||
+    !requestedContent ||
+    !paymentMethod
+  ) {
+    return json({
+      success: false,
+      error: "Name, phone, request and payment method are required."
+    }, 400, request);
+  }
+
+  const reference = makeReference("BON-");
+
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    await insertCompatible(db, "bonoma_requests", {
+      reference,
+      user_name: name,
+      name,
+      contact,
+      requested_content: requestedContent,
+      description: requestedContent,
+      currency: BONOMA_CURRENCY,
+      price: BONOMA_PRICE,
+      amount: BONOMA_PRICE,
+      payment_method: paymentMethod,
+      language,
+      status: "PENDING",
+      payment_status: "PENDING",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    });
+
+    const paymentInstructions = getPaymentInstructions(
+      language,
+      paymentMethod,
+      reference,
+      BONOMA_PRICE,
+      BONOMA_CURRENCY
+    );
+
+    return json({
+      success: true,
+      message: paymentInstructions.status,
+      reference,
+      amount: BONOMA_PRICE,
+      currency: BONOMA_CURRENCY,
+      paymentMethod,
+      language,
+      direction: paymentInstructions.direction,
+      paymentInstructions,
+      status: "PENDING",
+      paymentStatus: "PENDING"
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "BONOMA REQUEST ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "BONOMA request failed."
+    }, 500, request);
+  }
+}
+
+// =====================================================
+// 24. SPONSOR REGISTRATION
+// AMOUNT AND CURRENCY COME FROM SPONSOR FORM
+// =====================================================
+
+async function registerSponsor(request, env) {
+  const body = await readJson(request);
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid JSON request."
+    }, 400, request);
+  }
+
+  const name = cleanText(
+    body.name ||
+    body.contact_name ||
+    body.owner_name,
+    120
+  );
+
+  const organization = cleanText(
+    body.organization ||
+    body.company,
+    180
+  );
+
+  const phone = cleanText(
+    body.phone ||
+    body.contact,
+    50
+  );
+
+  const email = cleanText(
+    body.email,
+    150
+  );
+
+  const description = cleanText(
+    body.description,
+    2000
+  );
+
+  const amount = validAmount(body.amount);
+
+  const currency = normalizeCurrency(
+    body.currency || "RWF"
+  );
+
+  const language = normalizeLanguage(
+    body.language
+  );
+
+  const paymentMethod = normalizePaymentMethod(
+    body.paymentMethod || body.payment_method
+  );
+
+  if (
+    !name ||
+    !organization ||
+    !phone ||
+    !amount ||
+    !currency ||
+    !paymentMethod
+  ) {
+    return json({
+      success: false,
+      error: "Sponsor details, amount, currency and payment method are required."
+    }, 400, request);
+  }
+
+  const reference = makeReference("SP-");
+
+  try {
+    const db = getDB(env);
+
+    await ensureDatabaseReady(db);
+
+    await insertCompatible(db, "sponsors", {
+      reference,
+      organization,
+      name,
+      contact_name: name,
+      owner_name: name,
+      contact: phone,
+      phone,
+      email,
+      description,
+      currency,
+      amount,
+      payment_method: paymentMethod,
+      language,
+      status: "PENDING",
+      payment_status: "PENDING",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    });
+
+    // IMPORTANT:
+    // Sponsor payment uses the sponsor's own amount and currency.
+    // It must never use BONOMA_PRICE or BONOMA_CURRENCY.
+
+    const paymentInstructions = getPaymentInstructions(
+      language,
+      paymentMethod,
+      reference,
+      amount,
+      currency
+    );
+
+    return json({
+      success: true,
+      message: paymentInstructions.status,
+      reference,
+      amount,
+      currency,
+      paymentMethod,
+      language,
+      direction: paymentInstructions.direction,
+      paymentInstructions,
+      status: "PENDING",
+      paymentStatus: "PENDING"
+    }, 200, request);
+
+  } catch (error) {
+    console.error(
+      "SPONSOR REGISTRATION ERROR:",
+      error.message
+    );
+
+    return json({
+      success: false,
+      error: "Sponsor registration failed."
+    }, 500, request);
+  }
+}
+
+// =====================================================
+// END OF PART 2B
+// =====================================================
+// =====================================================
+// ☀️ URUMURI AI - MASTER CLOUDFLARE WORKER
+// VERSION 3.5.2
 // PART 3 OF 4 — PAYMENT VERIFICATION + TREASURY
 // + WITHDRAWAL REQUESTS (CORRECTED)
 // =====================================================
@@ -2677,3 +3148,102 @@ export default {
         method === "GET" &&
         ["/admin/treasury", "/api/admin/treasury"].includes(path)
      
+      ) {
+        return await getTreasurySummary(request, env);
+      }
+
+      // ADMIN AUDIT HISTORY
+      if (
+        method === "GET" &&
+        ["/admin/audit", "/api/admin/audit"].includes(path)
+      ) {
+        return await getAdminAudit(request, env);
+      }
+
+      // ADMIN WITHDRAWAL LIST
+      if (
+        method === "GET" &&
+        ["/admin/withdrawals", "/api/admin/withdrawals"].includes(path)
+      ) {
+        return await listWithdrawalRequests(request, env);
+      }
+
+      // ADMIN PAYMENT VERIFICATION
+      if (
+        method === "POST" &&
+        [
+          "/admin/verify-payment",
+          "/api/admin/verify-payment"
+        ].includes(path)
+      ) {
+        return await verifyIncomePayment(request, env);
+      }
+
+      // ADMIN WITHDRAWAL UPDATE
+      if (
+        method === "POST" &&
+        [
+          "/admin/update-withdrawal",
+          "/api/admin/update-withdrawal"
+        ].includes(path)
+      ) {
+        return await updateWithdrawalRequest(request, env);
+      }
+
+      // ADMIN SERVICES LIST
+      if (
+        method === "GET" &&
+        [
+          "/admin/services",
+          "/api/admin/services"
+        ].includes(path)
+      ) {
+        return await listServices(request, env, true);
+      }
+
+      // ADMIN SAVE SERVICE
+      if (
+        method === "POST" &&
+        [
+          "/admin/services/save",
+          "/api/admin/services/save"
+        ].includes(path)
+      ) {
+        return await saveService(request, env);
+      }
+
+      // ADMIN CHANGE SERVICE STATUS
+      if (
+        method === "POST" &&
+        [
+          "/admin/services/status",
+          "/api/admin/services/status"
+        ].includes(path)
+      ) {
+        return await changeServiceStatus(request, env);
+      }
+
+      return json({
+        success: false,
+        error: "Route not found.",
+        path
+      }, 404, request);
+
+    } catch (error) {
+      console.error(
+        "WORKER ROUTER ERROR:",
+        error.message
+      );
+
+      return json({
+        success: false,
+        error: "Internal server error."
+      }, 500, request);
+    }
+  }
+};
+
+
+// =====================================================
+// ☀️ END OF URUMURI AI WORKER 3.5.2
+// =====================================================
