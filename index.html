@@ -1,6 +1,4 @@
 
-<!DOCTYPE html>
-<html lang="rw">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -784,8 +782,7 @@ Ohereza ubusabe
 ☀️ URUMURI AI
 <p id="footerText">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</p>
 </footer>
-<script>
-// =====================================================
+<script>// =====================================================
 // ☀️ URUMURI AI
 // PART 3A - LANGUAGES + PAGE NAVIGATION
 // =====================================================
@@ -1409,9 +1406,7 @@ function openAdvertisingPage() {
 
 function openBonomaPage() {
   openPage("bonomaPage");
-}
-
-// =====================================================
+}// =====================================================
 // 12. RETURN TO HOME PAGE
 // =====================================================
 
@@ -1450,7 +1445,7 @@ function openCategory(category, button) {
 // PART 3A ENDS HERE
 // PART 3B CONTINUES FROM THIS POINT
 // =====================================================
-
+  
 // =====================================================
 // ☀️ URUMURI AI
 // PART 3B - CHAT + SAVED CHATS + FORMS
@@ -1461,20 +1456,15 @@ function openCategory(category, button) {
 // =====================================================
 
 function addMessage(message, sender) {
-
   const messageList = document.getElementById("messageList");
-
   if (!messageList) return;
 
   const bubble = document.createElement("div");
-
   bubble.className = "message " + sender;
   bubble.textContent = message;
 
   messageList.appendChild(bubble);
-
   messageList.scrollTop = messageList.scrollHeight;
-
 }
 
 // =====================================================
@@ -1482,39 +1472,28 @@ function addMessage(message, sender) {
 // =====================================================
 
 function renderChat() {
-
   const messageList = document.getElementById("messageList");
-
   if (!messageList) return;
 
   messageList.innerHTML = "";
 
   if (chatHistory.length === 0) {
-
     const first = document.createElement("div");
-
     first.id = "firstMessage";
     first.className = "message bot";
     first.textContent = translations[currentLanguage].first;
-
     messageList.appendChild(first);
-
     return;
   }
 
   chatHistory.forEach(item => {
-
     const bubble = document.createElement("div");
-
     bubble.className = "message " + item.sender;
     bubble.textContent = item.text;
-
     messageList.appendChild(bubble);
-
   });
 
   messageList.scrollTop = messageList.scrollHeight;
-
 }
 
 // =====================================================
@@ -1522,7 +1501,6 @@ function renderChat() {
 // =====================================================
 
 async function sendMessage() {
-
   if (sendingMessage) return;
 
   const input = document.getElementById("userMessage");
@@ -1531,65 +1509,46 @@ async function sendMessage() {
   if (!input) return;
 
   const question = input.value.trim();
-
   if (!question) return;
 
   sendingMessage = true;
 
-  if (sendButton) {
-    sendButton.disabled = true;
-  }
+  if (sendButton) sendButton.disabled = true;
 
   chatHistory.push({
     sender: "user",
     text: question
   });
 
-  renderChat();
-
   input.value = "";
 
-  const waitingText = translations[currentLanguage].sending;
+  const waitingIndex = chatHistory.length;
 
   chatHistory.push({
     sender: "bot",
-    text: waitingText
+    text: translations[currentLanguage].sending
   });
 
   renderChat();
 
-  const waitingIndex = chatHistory.length - 1;
-
   try {
-
     const response = await fetch(WORKER_URL + "/chat", {
-
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
-
         question: question,
-
         message: question,
-
         prompt: question,
-
         category: selectedCategory,
-
         language: currentLanguage
-
       })
-
     });
 
     const rawText = await response.text();
 
     let data;
-
     try {
       data = JSON.parse(rawText);
     } catch (error) {
@@ -1597,13 +1556,11 @@ async function sendMessage() {
     }
 
     if (!response.ok || data.success === false) {
-
       throw new Error(
         data.error ||
         data.message ||
         translations[currentLanguage].chatError
       );
-
     }
 
     const answer =
@@ -1625,11 +1582,9 @@ async function sendMessage() {
     chatHistory[waitingIndex].text = String(answer);
 
     renderChat();
-
     saveCurrentChat();
 
   } catch (error) {
-
     chatHistory[waitingIndex].text =
       translations[currentLanguage].chatError +
       " " +
@@ -1638,15 +1593,10 @@ async function sendMessage() {
     renderChat();
 
   } finally {
-
     sendingMessage = false;
 
-    if (sendButton) {
-      sendButton.disabled = false;
-    }
-
+    if (sendButton) sendButton.disabled = false;
   }
-
 }
 
 // =====================================================
@@ -1656,19 +1606,12 @@ async function sendMessage() {
 const messageInput = document.getElementById("userMessage");
 
 if (messageInput) {
-
   messageInput.addEventListener("keydown", function(event) {
-
     if (event.key === "Enter" && !event.shiftKey) {
-
       event.preventDefault();
-
       sendMessage();
-
     }
-
   });
-
 }
 
 // =====================================================
@@ -1676,19 +1619,12 @@ if (messageInput) {
 // =====================================================
 
 function getSavedChats() {
-
   try {
-
     const saved = localStorage.getItem("urumuri_saved_chats");
-
     return saved ? JSON.parse(saved) : [];
-
   } catch (error) {
-
     return [];
-
   }
-
 }
 
 // =====================================================
@@ -1696,7 +1632,6 @@ function getSavedChats() {
 // =====================================================
 
 function saveCurrentChat() {
-
   if (chatHistory.length === 0) return;
 
   const chats = getSavedChats();
@@ -1705,44 +1640,35 @@ function saveCurrentChat() {
     chat => chat.id === currentChatId
   );
 
+  const firstUserMessage = chatHistory.find(
+    item => item.sender === "user"
+  );
+
   const chatData = {
-
     id: currentChatId,
-
-    title: chatHistory.find(item => item.sender === "user")?.text
-      .slice(0, 45) || "URUMURI AI",
-
+    title: firstUserMessage
+      ? firstUserMessage.text.slice(0, 45)
+      : "URUMURI AI",
     messages: chatHistory,
-
     date: new Date().toISOString()
-
   };
 
   if (existingIndex >= 0) {
-
     chats[existingIndex] = chatData;
-
   } else {
-
     chats.unshift(chatData);
-
   }
 
   try {
-
     localStorage.setItem(
       "urumuri_saved_chats",
       JSON.stringify(chats.slice(0, 30))
     );
-
   } catch (error) {
-
     console.log("Could not save chat");
-
   }
 
   updateSavedChats();
-
 }
 
 // =====================================================
@@ -1750,36 +1676,23 @@ function saveCurrentChat() {
 // =====================================================
 
 function updateSavedChats() {
-
   const select = document.getElementById("savedChats");
-
   if (!select) return;
 
   const chats = getSavedChats();
-
   select.innerHTML = "";
 
   const firstOption = document.createElement("option");
-
   firstOption.value = "";
-
-  firstOption.textContent =
-    translations[currentLanguage].saved;
-
+  firstOption.textContent = translations[currentLanguage].saved;
   select.appendChild(firstOption);
 
   chats.forEach(chat => {
-
     const option = document.createElement("option");
-
     option.value = chat.id;
-
     option.textContent = chat.title || "URUMURI AI";
-
     select.appendChild(option);
-
   });
-
 }
 
 // =====================================================
@@ -1787,7 +1700,6 @@ function updateSavedChats() {
 // =====================================================
 
 function loadSavedChat(id) {
-
   if (!id) return;
 
   const chats = getSavedChats();
@@ -1799,11 +1711,9 @@ function loadSavedChat(id) {
   if (!selectedChat) return;
 
   currentChatId = selectedChat.id;
-
   chatHistory = selectedChat.messages || [];
 
   renderChat();
-
 }
 
 // =====================================================
@@ -1811,13 +1721,9 @@ function loadSavedChat(id) {
 // =====================================================
 
 function clearChat() {
-
   chatHistory = [];
-
   currentChatId = Date.now();
-
   renderChat();
-
 }
 
 // =====================================================
@@ -1825,7 +1731,6 @@ function clearChat() {
 // =====================================================
 
 function updateAdPrice() {
-
   const duration = document.getElementById("adDuration");
   const country = document.getElementById("adCountry");
   const preview = document.getElementById("adPricePreview");
@@ -1835,31 +1740,24 @@ function updateAdPrice() {
   const t = translations[currentLanguage];
 
   const prices = {
-
     Rwanda: {
       "1": "500 RWF",
       "7": "3,000 RWF",
       "30": "12,000 RWF"
     },
-
     International: {
       "1": "$5",
       "7": "$30",
       "30": "$120"
     }
-
   };
 
   const selectedDuration = duration.value;
-
   const selectedCountry = country.value;
 
   if (!selectedDuration) {
-
     preview.textContent = t.adPriceChoose;
-
     return;
-
   }
 
   const priceCountry =
@@ -1875,7 +1773,6 @@ function updateAdPrice() {
     t.days30;
 
   preview.textContent = durationLabel + ": " + price;
-
 }
 
 // =====================================================
@@ -1898,7 +1795,6 @@ if (adCountryInput) {
 // =====================================================
 
 async function submitPublicForm(formId, endpoint, statusId, buttonId) {
-
   const form = document.getElementById(formId);
   const status = document.getElementById(statusId);
   const button = document.getElementById(buttonId);
@@ -1908,14 +1804,11 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
   if (button) button.disabled = true;
 
   if (status) {
-    status.textContent =
-      translations[currentLanguage].formSending;
+    status.textContent = translations[currentLanguage].formSending;
   }
 
   try {
-
     const formData = new FormData(form);
-
     const payload = {};
 
     formData.forEach((value, key) => {
@@ -1925,21 +1818,16 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
     payload.language = currentLanguage;
 
     const response = await fetch(WORKER_URL + endpoint, {
-
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify(payload)
-
     });
 
     const rawText = await response.text();
 
     let result;
-
     try {
       result = JSON.parse(rawText);
     } catch (error) {
@@ -1947,13 +1835,11 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
     }
 
     if (!response.ok || result.success === false) {
-
       throw new Error(
         result.error ||
         result.message ||
         translations[currentLanguage].formError
       );
-
     }
 
     const details = result.data || result;
@@ -1975,11 +1861,9 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
       payload.paymentMethod ||
       "";
 
-    const requestStatus =
-      details.status || "PENDING";
+    const requestStatus = details.status || "PENDING";
 
     const safeMessage = [
-
       endpoint.includes("advertising")
         ? translations[currentLanguage].adSuccess
         : translations[currentLanguage].bonomaSuccess,
@@ -1997,14 +1881,10 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
         : "",
 
       translations[currentLanguage].statusLabel + " " + requestStatus,
-
       translations[currentLanguage].pendingNote
-
     ].filter(Boolean).join("\n");
 
-    if (status) {
-      status.textContent = safeMessage;
-    }
+    if (status) status.textContent = safeMessage;
 
     form.reset();
 
@@ -2013,22 +1893,15 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
     }
 
   } catch (error) {
-
     if (status) {
-
       status.textContent =
         translations[currentLanguage].formError +
         " " +
         (error.message || "");
-
     }
-
   } finally {
-
     if (button) button.disabled = false;
-
   }
-
 }
 
 // =====================================================
@@ -2038,9 +1911,7 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
 const advertisingForm = document.getElementById("advertisingForm");
 
 if (advertisingForm) {
-
   advertisingForm.addEventListener("submit", function(event) {
-
     event.preventDefault();
 
     submitPublicForm(
@@ -2049,9 +1920,7 @@ if (advertisingForm) {
       "adStatus",
       "adSubmitBtn"
     );
-
   });
-
 }
 
 // =====================================================
@@ -2061,9 +1930,7 @@ if (advertisingForm) {
 const bonomaForm = document.getElementById("bonomaForm");
 
 if (bonomaForm) {
-
   bonomaForm.addEventListener("submit", function(event) {
-
     event.preventDefault();
 
     submitPublicForm(
@@ -2072,9 +1939,7 @@ if (bonomaForm) {
       "bonomaStatus",
       "bonomaSubmitBtn"
     );
-
   });
-
 }
 
 // =====================================================
@@ -2082,13 +1947,9 @@ if (bonomaForm) {
 // =====================================================
 
 applyTranslations();
-
 updateSavedChats();
-
 updateAdPrice();
-
 renderChat();
-
 openPage("homePage");
 
 // =====================================================
