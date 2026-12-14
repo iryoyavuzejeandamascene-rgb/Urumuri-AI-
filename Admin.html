@@ -582,52 +582,47 @@ function currencyTotal(rows,currency){
   },0);
 }
 
-async function loadTreasury(){
-  const result=await api("/admin/treasury");
-  const treasury=result.treasury || {};
+async function loadReports(){
+  try{
+    const result = await api("/admin/treasury");
+    const t = result.treasury || {};
 
-  const income=treasury.incomeByCurrency || [];
-  const expenses=treasury.expensesByCurrency || [];
+    const rwf = t.balanceRwf || {};
+    const usd = t.balanceUsd || {};
 
-  const incomeRWF=currencyTotal(income,"RWF");
-  const expensesRWF=currencyTotal(expenses,"RWF");
-  const incomeUSD=currencyTotal(income,"USD");
-  const expensesUSD=currencyTotal(expenses,"USD");
+    const pending = t.pendingWithdrawalsByCurrency || [];
 
-  byId("incomeRWF").textContent=money(incomeRWF);
-  byId("expensesRWF").textContent=money(expensesRWF);
-  byId("balanceRWF").textContent=money(
-    treasury.balanceRwf ?? incomeRWF-expensesRWF
-  );
-  byId("availableRWF").textContent=money(
-    treasury.availableRwf ?? treasury.balanceRwf ?? incomeRWF-expensesRWF
-  );
+    let html = "<h3>Raporo y'amafaranga</h3>";
 
-  byId("incomeUSD").textContent=money(incomeUSD);
-  byId("expensesUSD").textContent=money(expensesUSD);
-  byId("balanceUSD").textContent=money(
-    treasury.balanceUsd ?? incomeUSD-expensesUSD
-  );
-  byId("availableUSD").textContent=money(
-    treasury.availableUsd ?? treasury.balanceUsd ?? incomeUSD-expensesUSD
-  );
+    [
+      {currency:"RWF", data:rwf},
+      {currency:"USD", data:usd}
+    ].forEach(function(item){
+      const d = item.data;
 
-  const transactions=treasury.transactions || [];
+      html += "<div class='stat'>"+
+        "<strong>"+item.currency+"</strong>"+
+        "Yinjiye: "+money(d.income ?? 0)+"<br>"+
+        "Yasohotse: "+money(d.expenses ?? 0)+"<br>"+
+        "Asigaye: "+money(d.balance ?? 0)+"<br>"+
+        "Amafaranga yabikiwe kubikuzwa: "+money(d.reserved ?? 0)+"<br>"+
+        "Ashobora kubikuzwa: "+money(d.available ?? 0)+
+        "</div>";
+    });
 
-  const rows=transactions.map(function(item){
-    return "<tr>"+
-      "<td>"+safe(item.reference || item.id || "-")+"</td>"+
-      "<td>"+safe(item.type || item.source_type || "-")+"</td>"+
-      "<td>"+money(item.amount ?? item.total)+"</td>"+
-      "<td>"+safe(item.currency || "-")+"</td>"+
-      "<td>"+safe(item.created_at || item.date || "-")+"</td>"+
-      "</tr>";
-  });
+    html += "<p>Ubusabe bwo kubikuza butegereje:</p>";
 
-  byId("treasuryTable").innerHTML=rows.length
-    ? rows.join("")
-    : '<tr><td colspan="5">Nta transactions zihari.</td></tr>';
-}
+    ["RWF","USD"].forEach(function(currency){
+      html += "<p>"+currency+": "+
+        money(currencyTotal(pending,currency))+"</p>";
+    });
+
+    byId("reportsArea").innerHTML = html;
+
+  }catch(error){
+    byId("reportsArea").textContent = error.message;
+  }
+  }
 
 /* =========================================
    FINANCIAL REPORTS
