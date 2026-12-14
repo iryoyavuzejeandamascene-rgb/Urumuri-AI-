@@ -1953,12 +1953,22 @@ async function getTreasuryBalance(db, currency) {
     availableBalance
   };
 }
-
 // =====================================================
 // 27. CREATE WITHDRAWAL REQUEST
+// ADMIN ONLY
 // =====================================================
 
 async function createWithdrawalRequest(request, env) {
+
+  const admin = await requireAdmin(request, env);
+
+  if (!admin) {
+    return json({
+      success: false,
+      error: "Unauthorized. Admin access required."
+    }, 401, request);
+  }
+
   const body = await readJson(request);
 
   if (!body) {
@@ -2033,6 +2043,12 @@ async function createWithdrawalRequest(request, env) {
       }
     );
 
+    await writeAuditLog(
+      db,
+      "WITHDRAWAL_CREATED",
+      reference + " | " + amount + " " + currency
+    );
+
     return json({
       success: true,
       reference,
@@ -2054,7 +2070,7 @@ async function createWithdrawalRequest(request, env) {
       error: "Could not create withdrawal request."
     }, 500, request);
   }
-}
+    }
 
 // =====================================================
 // 28. UPDATE WITHDRAWAL - ADMIN ONLY
