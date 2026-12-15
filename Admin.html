@@ -567,18 +567,17 @@ async function loadAdminRecords(){
 }
 
 
+
 /* =========================================
    TREASURY + FINANCIAL REPORTS
-   Worker 3.5.2
-   GET /admin/treasury
 ========================================= */
 
-function currencyTotal(rows, currency){
+function currencyTotal(rows,currency){
   if(!Array.isArray(rows)) return 0;
 
   return rows.reduce(function(sum,item){
-    if(String(item.currency || "").toUpperCase() === currency){
-      return sum + numberValue(item.total ?? item.amount);
+    if(String(item.currency || "").toUpperCase()===currency){
+      return sum+numberValue(item.total ?? item.amount);
     }
     return sum;
   },0);
@@ -589,66 +588,57 @@ function setText(id,value){
   if(el) el.textContent=money(value);
 }
 
-function renderFinancialReports(t){
-  const income=t.incomeByCurrency || [];
-  const expenses=t.expensesByCurrency || [];
-  const pending=t.pendingWithdrawalsByCurrency || [];
+function getTreasuryCurrency(t,currency){
+  const key=currency==="RWF"?"balanceRwf":"balanceUsd";
+  const bucket=t[key];
 
-  let html="<h3>Raporo y'amafaranga</h3>";
+  if(bucket && typeof bucket==="object" && !Array.isArray(bucket)){
+    return {
+      income:numberValue(bucket.income),
+      expenses:numberValue(bucket.expenses),
+      balance:numberValue(bucket.balance),
+      reserved:numberValue(bucket.reserved),
+      available:numberValue(bucket.available)
+    };
+  }
 
-  ["RWF","USD"].forEach(function(currency){
-    const inc=currencyTotal(income,currency);
-    const exp=currencyTotal(expenses,currency);
-    const pend=currencyTotal(pending,currency);
-    const balance=inc-exp;
-    const available=balance-pend;
+  const income=currencyTotal(t.incomeByCurrency,currency);
+  const expenses=currencyTotal(t.expensesByCurrency,currency);
+  const reserved=currencyTotal(t.pendingWithdrawalsByCurrency,currency);
+  const balance=income-expenses;
 
-    html+="<div class='stat'>"+
-      "<strong>"+currency+"</strong><br>"+
-      "Yinjiye: "+money(inc)+"<br>"+
-      "Yasohotse: "+money(exp)+"<br>"+
-      "Asigaye: "+money(balance)+"<br>"+
-      "Ategereje kubikuzwa: "+money(pend)+"<br>"+
-      "Ashobora kubikuzwa: "+money(available)+
-      "</div>";
-  });
-
-  const area=byId("reportsArea");
-  if(area) area.innerHTML=html;
+  return {
+    income:income,
+    expenses:expenses,
+    balance:balance,
+    reserved:reserved,
+    available:balance-reserved
+  };
 }
 
 async function loadTreasury(){
   const result=await api("/admin/treasury");
   const t=result.treasury || {};
 
-  const income=t.incomeByCurrency || [];
-  const expenses=t.expensesByCurrency || [];
-  const pending=t.pendingWithdrawalsByCurrency || [];
+  const rwf=getTreasuryCurrency(t,"RWF");
+  const usd=getTreasuryCurrency(t,"USD");
 
-  ["RWF","USD"].forEach(function(currency){
-    const inc=currencyTotal(income,currency);
-    const exp=currencyTotal(expenses,currency);
-    const reserved=currencyTotal(pending,currency);
-    const balance=inc-exp;
-    const available=balance-reserved;
+  // HTML IDs zawe nyazo
+  setText("incomeRWF",rwf.income);
+  setText("expensesRWF",rwf.expenses);
+  setText("balanceRWF",rwf.balance);
+  setText("availableRWF",rwf.available);
 
-    if(currency==="RWF"){
-      setText("treasuryTotalRwf",inc);
-      setText("treasuryExpensesRwf",exp);
-      setText("treasuryBalanceRwf",balance);
-      setText("treasuryAvailableRwf",available);
-    }else{
-      setText("treasuryTotalUsd",inc);
-      setText("treasuryExpensesUsd",exp);
-      setText("treasuryBalanceUsd",balance);
-      setText("treasuryAvailableUsd",available);
-    }
-  });
+  setText("incomeUSD",usd.income);
+  setText("expensesUSD",usd.expenses);
+  setText("balanceUSD",usd.balance);
+  setText("availableUSD",usd.available);
 
-  const transactions=t.transactions || [];
+  // Treasury transactions
   const table=byId("treasuryTable");
-
   if(table){
+    const transactions=t.transactions || result.transactions || [];
+
     const rows=transactions.map(function(item){
       return "<tr>"+
         "<td>"+safe(item.reference || item.id || "-")+"</td>"+
@@ -664,10 +654,34 @@ async function loadTreasury(){
       : '<tr><td colspan="5">Nta transactions ziraboneka.</td></tr>';
   }
 
-  renderFinancialReports(t);
+  renderFinancialReports(rwf,usd);
 }
 
-/* Raporo ikoresha Treasury API imwe */
+function renderFinancialReports(rwf,usd){
+  const area=byId("reportsArea");
+  if(!area)return;
+
+  let html="<h3>Raporo y'amafaranga</h3>";
+
+  [
+    {currency:"RWF",data:rwf},
+    {currency:"USD",data:usd}
+  ].forEach(function(item){
+    const d=item.data;
+
+    html+="<div class='stat'>"+
+      "<strong>"+item.currency+"</strong><br>"+
+      "Yinjiye: "+money(d.income)+"<br>"+
+      "Yasohotse: "+money(d.expenses)+"<br>"+
+      "Asigaye: "+money(d.balance)+"<br>"+
+      "Ategereje kubikuzwa: "+money(d.reserved)+"<br>"+
+      "Ashobora kubikuzwa: "+money(d.available)+
+      "</div>";
+  });
+
+  area.innerHTML=html;
+}
+
 async function loadReports(){
   try{
     await loadTreasury();
@@ -676,8 +690,6 @@ async function loadReports(){
     if(area) area.textContent=error.message;
   }
   }
-  
-
 /* =========================================
    FINANCIAL REPORTS
 ========================================= */
