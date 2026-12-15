@@ -713,16 +713,32 @@ async function loadReports(){
    REFRESH DASHBOARD
 ========================================= */
 
+
 async function refreshDashboard(){
-  try{
-    await loadAdminStats();
-    await loadAdminRecords();
-    await loadTreasury();
-    await loadWithdrawals();
-    setAdminStatus("Dashboard yavuguruwe neza.");
-  }catch(error){
-    setAdminStatus(error.message,false);
+  const tasks=[
+    ["Imibare",loadAdminStats],
+    ["Records",loadAdminRecords],
+    ["Treasury",loadTreasury],
+    ["Withdrawals",loadWithdrawals]
+  ];
+
+  const errors=[];
+
+  for(const task of tasks){
+    try{
+      await task[1]();
+    }catch(error){
+      errors.push(task[0]+": "+error.message);
+    }
   }
+
+  if(errors.length){
+    setAdminStatus(errors.join(" | "),false);
+  }else{
+    setAdminStatus("Dashboard yavuguruwe neza.");
+  }
+                          }
+                        
 }/* =========================================
    PUBLIC REGISTRATION — ADVERTISING
    POST /advertising/register
