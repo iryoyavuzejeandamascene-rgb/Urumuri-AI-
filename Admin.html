@@ -739,49 +739,52 @@ console.log("☀️ URUMURI AI ADMIN — PART 2 LOADED");
 ========================================= */
 
 async function loadTreasury(){
- try{
-  const result=await api("/admin/treasury");
-  const summary=result.summary || result.totals || result;
+ const result=await api("/admin/treasury");
 
-  const fields={
-   incomeRWF:["incomeRWF","totalIncomeRwf","income_rwf"],
-   expensesRWF:["expensesRWF","totalExpensesRwf","expenses_rwf"],
-   balanceRWF:["balanceRWF","balanceRwf","balance_rwf"],
-   incomeUSD:["incomeUSD","totalIncomeUsd","income_usd"],
-   expensesUSD:["expensesUSD","totalExpensesUsd","expenses_usd"],
-   balanceUSD:["balanceUSD","balanceUsd","balance_usd"]
-  };
+ const treasury=result.treasury || {};
+ const currencies=treasury.currencies || {};
 
-  Object.entries(fields).forEach(([id,keys])=>{
-   const el=byId(id);
-   if(el)el.textContent=money(numberFrom(summary,...keys));
-  });
+ const rwf=currencies.RWF || {};
+ const usd=currencies.USD || {};
 
-  const transactions=Array.isArray(result.transactions)
-   ? result.transactions
-   : [];
+ byId("incomeRWF").textContent=
+  money(numberFrom(rwf,"totalIncome","income"));
 
-  const rows=transactions.map(item=>
-   "<tr>"+
-    "<td>"+safe(item.reference || item.id || "-")+"</td>"+
-    "<td>"+safe(item.type || item.transaction_type || "-")+"</td>"+
-    "<td>"+money(item.amount)+"</td>"+
-    "<td>"+safe(item.currency || "-")+"</td>"+
-    "<td>"+safe(item.created_at || item.createdAt || "-")+"</td>"+
-   "</tr>"
-  );
+ byId("expensesRWF").textContent=
+  money(numberFrom(rwf,"totalExpenses","expenses"));
 
-  byId("treasuryTable").innerHTML=rows.length
-   ? rows.join("")
-   : '<tr><td colspan="5">Nta transactions ziraboneka.</td></tr>';
+ byId("balanceRWF").textContent=
+  money(numberFrom(rwf,"availableBalance","balance"));
 
-  return result;
+ byId("incomeUSD").textContent=
+  money(numberFrom(usd,"totalIncome","income"));
 
- }catch(error){
-  setAdminStatus("Treasury: "+error.message,false);
-  throw error;
- }
-}
+ byId("expensesUSD").textContent=
+  money(numberFrom(usd,"totalExpenses","expenses"));
+
+ byId("balanceUSD").textContent=
+  money(numberFrom(usd,"availableBalance","balance"));
+
+ const transactions=Array.isArray(result.transactions)
+  ? result.transactions
+  : [];
+
+ const rows=transactions.map(item=>
+  "<tr>"+
+   "<td>"+safe(item.reference || item.source_reference || "-")+"</td>"+
+   "<td>"+safe(item.transaction_type || item.source_type || "-")+"</td>"+
+   "<td>"+money(item.amount)+"</td>"+
+   "<td>"+safe(item.currency || "-")+"</td>"+
+   "<td>"+safe(item.created_at || "-")+"</td>"+
+  "</tr>"
+ );
+
+ byId("treasuryTable").innerHTML=rows.length
+  ? rows.join("")
+  : '<tr><td colspan="5">Nta transactions ziraboneka.</td></tr>';
+
+ return result;
+  }
 
 
 /* =========================================
@@ -790,8 +793,7 @@ async function loadTreasury(){
 
    Route n'uburenganzira bwayo bigomba
    kugereranywa na Worker 3.5.2.
-========================================= */
-
+========================================= 
 async function requestWithdrawal(){
  const button=document.querySelector(
   'button[onclick="requestWithdrawal()"]'
@@ -842,12 +844,13 @@ async function requestWithdrawal(){
     currency,
     reason
    }
-  },true);
+  },false);
 
   showMessage(
    "withdrawStatus",
    (result.message || "Ubusabe bwo kubikuza bwoherejwe.")+
-   (result.reference ? " Reference: "+result.reference : ""),
+   (result.reference ? " Reference: "+result.reference : "")+
+   " Status: "+(result.status || "PENDING"),
    true
   );
 
@@ -867,8 +870,7 @@ async function requestWithdrawal(){
    button.textContent="Ohereza ubusabe";
   }
  }
-}
-
+ }
 
 /* =========================================
    3. LOAD WITHDRAWALS
@@ -1001,37 +1003,39 @@ async function loadReports(){
  const area=byId("reportsArea");
 
  try{
-  const result=await api("/admin/reports");
-  const report=result.report || result;
+  const result=await api("/admin/treasury");
+  const treasury=result.treasury || {};
+  const currencies=treasury.currencies || {};
 
-  const totalRwf=numberFrom(
-   report,"totalRevenueRwf","incomeRWF","total_income_rwf"
-  );
-
-  const totalUsd=numberFrom(
-   report,"totalRevenueUsd","incomeUSD","total_income_usd"
-  );
-
-  const expensesRwf=numberFrom(
-   report,"expensesRWF","totalExpensesRwf","expenses_rwf"
-  );
-
-  const expensesUsd=numberFrom(
-   report,"expensesUSD","totalExpensesUsd","expenses_usd"
-  );
+  const rwf=currencies.RWF || {};
+  const usd=currencies.USD || {};
 
   area.innerHTML=
    "<div class='grid'>"+
-    "<div class='stat'>Amafaranga yinjiye RWF<strong>"+money(totalRwf)+"</strong></div>"+
-    "<div class='stat'>Amafaranga yinjiye USD<strong>"+money(totalUsd)+"</strong></div>"+
-    "<div class='stat'>Amafaranga yasohotse RWF<strong>"+money(expensesRwf)+"</strong></div>"+
-    "<div class='stat'>Amafaranga yasohotse USD<strong>"+money(expensesUsd)+"</strong></div>"+
+    "<div class='stat'>Amafaranga yinjiye RWF"+
+     "<strong>"+money(numberFrom(rwf,"totalIncome"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yinjiye USD"+
+     "<strong>"+money(numberFrom(usd,"totalIncome"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yasohotse RWF"+
+     "<strong>"+money(numberFrom(rwf,"totalExpenses"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yasohotse USD"+
+     "<strong>"+money(numberFrom(usd,"totalExpenses"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Asigaye RWF"+
+     "<strong>"+money(numberFrom(rwf,"availableBalance"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Asigaye USD"+
+     "<strong>"+money(numberFrom(usd,"availableBalance"))+"</strong>"+
+    "</div>"+
    "</div>";
 
  }catch(error){
   area.textContent="Raporo ntiyabonetse: "+error.message;
  }
-}
+ }
 
 
 /* =========================================
