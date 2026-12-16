@@ -2000,7 +2000,15 @@ updateSavedChats();
 updateAdPrice();
 renderChat();
 openPage("homePage");
-
+// REGISTER URUMURI AI SERVICE WORKER
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => {
+        console.error("Service Worker error:", error);
+      });
+  });
+  }
 // =====================================================
 // ☀️ END OF URUMURI AI INDEX.HTML
 // =====================================================
