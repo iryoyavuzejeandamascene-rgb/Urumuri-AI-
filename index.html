@@ -1863,11 +1863,37 @@ formData.forEach((value, key) => {
   payload[key] = value;
 });
 
+
 // Huza amazina ya form n'ayo Worker isaba.
 if (formId === "advertisingForm") {
-  payload.name = payload.contactName || "";
-  payload.business = payload.businessName || "";
+  payload.name =
+    payload.contactName ||
+    payload.name ||
+    "";
+
+  payload.phone =
+    payload.phone ||
+    payload.contact ||
+    "";
+
+  payload.business =
+    payload.businessName ||
+    payload.business ||
+    payload.business_name ||
+    "";
+
+  payload.country =
+    payload.country ||
+    "";
+
+  payload.paymentMethod =
+    payload.paymentMethod ||
+    payload.payment_method ||
+    "";
 }
+
+payload.language = currentLanguage;
+    
 
 payload.language = currentLanguage;
 
