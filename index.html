@@ -1859,12 +1859,17 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
   try {
     const formData = new FormData(form);
     const payload = {};
+formData.forEach((value, key) => {
+  payload[key] = value;
+});
 
-    formData.forEach((value, key) => {
-      payload[key] = value;
-    });
+// Huza amazina ya form n'ayo Worker isaba.
+if (formId === "advertisingForm") {
+  payload.name = payload.contactName || "";
+  payload.business = payload.businessName || "";
+}
 
-    payload.language = currentLanguage;
+payload.language = currentLanguage;
 
     const response = await fetch(WORKER_URL + endpoint, {
       method: "POST",
