@@ -43,7 +43,12 @@ th{color:var(--gold-light)}
 .section-title{border-bottom:1px solid #526785;padding-bottom:8px}
 nav{display:flex;flex-wrap:wrap;gap:5px}
 footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
-@media(max-width:480px){main{padding:8px}.card{padding:12px}header h1{font-size:22px}button{max-width:100%}}
+@media(max-width:480px){
+ main{padding:8px}
+ .card{padding:12px}
+ header h1{font-size:22px}
+ button{max-width:100%}
+}
 </style>
 </head>
 
@@ -54,10 +59,12 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
 </header>
 
 <main>
+
 <div class="card" id="loginCard">
  <h2>Admin Login</h2>
  <p class="small">Injiza ijambo ry'ibanga rya Admin.</p>
- <input id="adminPassword" type="password" placeholder="Admin Password" autocomplete="current-password">
+ <input id="adminPassword" type="password"
+  placeholder="Admin Password" autocomplete="current-password">
  <button id="loginButton" type="button">Injira muri Admin</button>
  <div id="loginMessage" aria-live="polite"></div>
 </div>
@@ -66,7 +73,9 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
 
 <div class="card">
  <h2>Dashboard</h2>
- <p id="adminStatus" class="small" aria-live="polite">Admin API itegereje guhuza na Worker.</p>
+ <p id="adminStatus" class="small" aria-live="polite">
+  Admin API itegereje guhuza na Worker.
+ </p>
  <button type="button" onclick="refreshDashboard()">Kuvugurura amakuru</button>
  <button type="button" class="danger" onclick="logoutAdmin()">Sohoka</button>
 </div>
@@ -104,7 +113,9 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
   <button type="button" onclick="loadServices('UBUCURUZI')">Ubucuruzi</button>
   <button type="button" onclick="loadServices('UBUVUZI')">Ubuvuzi</button>
  </nav>
- <div id="servicesArea" class="small">Hitamo icyiciro kugira ngo urebe serivisi zacyo.</div>
+ <div id="servicesArea" class="small">
+  Hitamo icyiciro kugira ngo urebe serivisi zacyo.
+ </div>
 </div>
 
 <div class="card">
@@ -155,23 +166,37 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
  <textarea id="paymentNote" placeholder="Icyitonderwa cyo kugenzura ubwishyu"></textarea>
  <button type="button" onclick="verifyPayment()">Genzura ubwishyu</button>
  <div id="paymentStatus" aria-live="polite"></div>
- <p class="small">Emeza ubwishyu ari uko umaze kugenzura ko amafaranga yageze koko.</p>
+ <p class="small">
+  Emeza ubwishyu ari uko umaze kugenzura ko amafaranga yageze koko.
+ </p>
 </div>
 
 <div class="card">
  <h2>Records</h2>
- <div class="table-wrap"><table>
-  <thead><tr><th>Ubwoko</th><th>Izina</th><th>Contact</th><th>Reference</th><th>Status</th></tr></thead>
-  <tbody id="recordsTable"><tr><td colspan="5">Nta makuru arashyirwamo.</td></tr></tbody>
- </table></div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr><th>Ubwoko</th><th>Izina</th><th>Contact</th><th>Reference</th><th>Status</th></tr>
+   </thead>
+   <tbody id="recordsTable">
+    <tr><td colspan="5">Nta makuru arashyirwamo.</td></tr>
+   </tbody>
+  </table>
+ </div>
 </div>
 
 <div class="card">
  <h2>Treasury Transactions</h2>
- <div class="table-wrap"><table>
-  <thead><tr><th>Reference</th><th>Ubwoko</th><th>Amount</th><th>Currency</th><th>Itariki</th></tr></thead>
-  <tbody id="treasuryTable"><tr><td colspan="5">Nta transactions ziraboneka.</td></tr></tbody>
- </table></div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr><th>Reference</th><th>Ubwoko</th><th>Amount</th><th>Currency</th><th>Itariki</th></tr>
+   </thead>
+   <tbody id="treasuryTable">
+    <tr><td colspan="5">Nta transactions ziraboneka.</td></tr>
+   </tbody>
+  </table>
+ </div>
 </div>
 
 <div class="card">
@@ -196,10 +221,19 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
 
 <div class="card">
  <h2>Withdrawal Requests</h2>
- <div class="table-wrap"><table>
-  <thead><tr><th>Reference</th><th>Izina</th><th>Konti</th><th>Method</th><th>Amount</th><th>Currency</th><th>Status</th><th>Actions</th></tr></thead>
-  <tbody id="withdrawalsTable"><tr><td colspan="8">Nta busabe buraboneka.</td></tr></tbody>
- </table></div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Reference</th><th>Izina</th><th>Konti</th><th>Method</th>
+     <th>Amount</th><th>Currency</th><th>Status</th><th>Actions</th>
+    </tr>
+   </thead>
+   <tbody id="withdrawalsTable">
+    <tr><td colspan="8">Nta busabe buraboneka.</td></tr>
+   </tbody>
+  </table>
+ </div>
 </div>
 
 <div class="card">
@@ -211,10 +245,14 @@ footer{text-align:center;padding:20px;color:#9baac1;font-size:12px}
 <div class="card">
  <h2>Audit Logs</h2>
  <button type="button" onclick="loadAudit()">Reba Audit Logs</button>
- <div class="table-wrap"><table>
-  <thead><tr><th>Action</th><th>Details</th><th>Itariki</th></tr></thead>
-  <tbody id="auditTable"><tr><td colspan="3">Nta makuru arashyirwamo.</td></tr></tbody>
- </table></div>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>Action</th><th>Details</th><th>Itariki</th></tr></thead>
+   <tbody id="auditTable">
+    <tr><td colspan="3">Nta makuru arashyirwamo.</td></tr>
+   </tbody>
+  </table>
+ </div>
 </div>
 
 </div>
@@ -251,13 +289,19 @@ function valueOf(id){
 
 function safe(value){
  return String(value ?? "").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  })[c]);
 }
 
 function money(value){
  const n=Number(value ?? 0);
- return Number.isFinite(n) ? n.toLocaleString("en-US",{maximumFractionDigits:2}) : "0";
+ return Number.isFinite(n)
+  ? n.toLocaleString("en-US",{maximumFractionDigits:2})
+  : "0";
 }
 
 function showMessage(id,message,success=true){
@@ -274,7 +318,11 @@ function setAdminStatus(message,success=true){
 function numberFrom(object,...keys){
  for(const key of keys){
   const n=Number(object?.[key]);
-  if(object?.[key]!==undefined && object?.[key]!==null && Number.isFinite(n))return n;
+  if(object?.[key]!==undefined &&
+     object?.[key]!==null &&
+     Number.isFinite(n)){
+   return n;
+  }
  }
  return 0;
 }
@@ -290,7 +338,9 @@ async function api(endpoint,options={},admin=true){
  };
 
  if(admin){
-  if(!adminPassword)throw new Error("Banza winjire muri Admin.");
+  if(!adminPassword){
+   throw new Error("Banza winjire muri Admin.");
+  }
   headers["X-Admin-Password"]=adminPassword;
   headers["Authorization"]="Bearer "+adminPassword;
  }
@@ -305,6 +355,7 @@ async function api(endpoint,options={},admin=true){
  }
 
  let response;
+
  try{
   response=await fetch(WORKER_URL+endpoint,requestOptions);
  }catch(error){
@@ -312,6 +363,7 @@ async function api(endpoint,options={},admin=true){
  }
 
  let result;
+
  try{
   result=await response.json();
  }catch(error){
@@ -319,8 +371,13 @@ async function api(endpoint,options={},admin=true){
  }
 
  if(!response.ok || result.success===false){
-  throw new Error(result.message || result.error || "API error: HTTP "+response.status);
+  throw new Error(
+   result.message ||
+   result.error ||
+   "API error: HTTP "+response.status
+  );
  }
+
  return result;
 }
 
@@ -334,38 +391,49 @@ async function loginAdmin(){
  const password=input.value.trim();
 
  if(!password){
-  showMessage("loginMessage","Andika ijambo ry'ibanga rya Admin.",false);
+  showMessage(
+   "loginMessage",
+   "Andika ijambo ry'ibanga rya Admin.",
+   false
+  );
   return;
  }
-byId("loginButton").addEventListener("click", function(){
-  loginAdmin();
-});
+
  button.disabled=true;
  button.textContent="Turimo kugenzura...";
  adminPassword=password;
 
  try{
   await api("/admin/stats");
+
   byId("loginCard").classList.add("hidden");
   byId("adminPanel").classList.remove("hidden");
   input.value="";
+
   setAdminStatus("Winjiye muri URUMURI AI ADMIN neza.");
   await refreshDashboard();
+
  }catch(error){
   adminPassword="";
   showMessage("loginMessage",error.message,false);
+
  }finally{
   button.disabled=false;
   button.textContent="Injira muri Admin";
  }
 }
 
+/* Listener igomba kuba hanze ya loginAdmin(). */
+byId("loginButton").addEventListener("click",loginAdmin);
+
 function logoutAdmin(){
  adminPassword="";
  currentServices=[];
+
  byId("adminPanel").classList.add("hidden");
  byId("loginCard").classList.remove("hidden");
  byId("adminPassword").value="";
+
  showMessage("loginMessage","Wasohotse muri Admin.");
 }
 
@@ -378,16 +446,31 @@ async function loadAdminStats(){
  const result=await api("/admin/stats");
  const stats=result.stats || {};
 
- byId("totalQuestions").textContent=money(numberFrom(stats,"totalQuestions"));
- byId("totalAdvertisers").textContent=money(numberFrom(stats,"totalAdvertisers"));
- byId("totalBonoma").textContent=money(numberFrom(stats,"totalBonomaRequests"));
- byId("totalSponsors").textContent=money(numberFrom(stats,"totalSponsors"));
- byId("pendingWithdrawals").textContent=money(numberFrom(stats,"pendingWithdrawals"));
- byId("totalWithdrawalRequests").textContent=money(numberFrom(stats,"totalWithdrawalRequests"));
+ byId("totalQuestions").textContent=
+  money(numberFrom(stats,"totalQuestions"));
+
+ byId("totalAdvertisers").textContent=
+  money(numberFrom(stats,"totalAdvertisers"));
+
+ byId("totalBonoma").textContent=
+  money(numberFrom(stats,"totalBonomaRequests"));
+
+ byId("totalSponsors").textContent=
+  money(numberFrom(stats,"totalSponsors"));
+
+ byId("pendingWithdrawals").textContent=
+  money(numberFrom(stats,"pendingWithdrawals"));
+
+ byId("totalWithdrawalRequests").textContent=
+  money(numberFrom(stats,"totalWithdrawalRequests"));
 
  const income=stats.incomeByCurrency || {};
- byId("totalRevenueRwf").textContent=money(numberFrom(income,"RWF","rwf"));
- byId("totalRevenueUsd").textContent=money(numberFrom(income,"USD","usd"));
+
+ byId("totalRevenueRwf").textContent=
+  money(numberFrom(income,"RWF","rwf"));
+
+ byId("totalRevenueUsd").textContent=
+  money(numberFrom(income,"USD","usd"));
 
  return result;
 }
@@ -398,17 +481,22 @@ async function loadAdminStats(){
 
 async function refreshDashboard(){
  setAdminStatus("Turimo kuvugurura amakuru...");
+
  const tasks=[
   loadAdminStats(),
   loadTreasury(),
   loadAdminRecords(),
   loadWithdrawals()
  ];
+
  const results=await Promise.allSettled(tasks);
  const failed=results.filter(x=>x.status==="rejected");
 
  if(failed.length){
-  setAdminStatus("Amakuru amwe ntiyabonetse. Reba ubutumwa bw'ikosa mu bice byayo.",false);
+  setAdminStatus(
+   "Amakuru amwe ntiyabonetse. Reba ubutumwa bw'ikosa mu bice byayo.",
+   false
+  );
  }else{
   setAdminStatus("Dashboard yavuguruwe neza.");
  }
@@ -419,14 +507,16 @@ async function refreshDashboard(){
 ========================================= */
 
 byId("adminPassword").addEventListener("keydown",event=>{
- if(event.key==="Enter")loginAdmin();
+ if(event.key==="Enter"){
+  loginAdmin();
+ }
 });
 
 /* PART 2 IZAKOMEREZAHO HANO *//* =====================================================
    ☀️ URUMURI AI ADMIN
    PART 2 OF 3
    ADVERTISING + BONOMA + SPONSORS
-   RECORDS + PAYMENT VERIFICATION
+   WITHDRAWALS + SERVICES
 ===================================================== */
 
 /* =========================================
@@ -471,15 +561,13 @@ async function registerAdvertising(){
 
   const currency=country==="Rwanda"?"RWF":"USD";
   const amount=result.amount ?? prices[country][duration];
-  const reference=result.reference || "-";
-  const status=result.status || "PENDING";
 
   showMessage(
    "adMessageStatus",
    (result.message || "Ubusabe bwo kwamamaza bwakiriwe.")+
    " Amafaranga: "+money(amount)+" "+currency+
-   ". Reference: "+reference+
-   ". Status: "+status,
+   ". Reference: "+(result.reference || "-")+
+   ". Status: "+(result.status || "PENDING"),
    true
   );
 
@@ -489,6 +577,7 @@ async function registerAdvertising(){
 
  }catch(error){
   showMessage("adMessageStatus",error.message,false);
+
  }finally{
   if(button){
    button.disabled=false;
@@ -496,7 +585,6 @@ async function registerAdvertising(){
   }
  }
 }
-
 
 /* =========================================
    2. BONOMA REGISTRATION
@@ -542,6 +630,7 @@ async function registerBonoma(){
 
  }catch(error){
   showMessage("bonomaStatus",error.message,false);
+
  }finally{
   if(button){
    button.disabled=false;
@@ -550,13 +639,9 @@ async function registerBonoma(){
  }
 }
 
-
 /* =========================================
    3. SPONSOR REGISTRATION
-
-   IMPORTANT:
-   /sponsors/register igomba kubanza
-   kugereranywa na Worker 3.5.2.
+   POST /sponsors/register
 ========================================= */
 
 async function registerSponsor(){
@@ -571,7 +656,9 @@ async function registerSponsor(){
   const message=valueOf("sponsorMessage");
 
   if(!name || (!phone && !email) || !message){
-   throw new Error("Uzuza izina, contact n'ubutumwa bw'umuterankunga.");
+   throw new Error(
+    "Uzuza izina, contact n'ubutumwa bw'umuterankunga."
+   );
   }
 
   if(button){
@@ -599,6 +686,7 @@ async function registerSponsor(){
 
  }catch(error){
   showMessage("sponsorStatus",error.message,false);
+
  }finally{
   if(button){
    button.disabled=false;
@@ -607,13 +695,9 @@ async function registerSponsor(){
  }
 }
 
-
 /* =========================================
    4. LOAD ADMIN RECORDS
-
-   IMPORTANT:
-   /admin/records igomba kubanza
-   kugereranywa na Worker 3.5.2.
+   GET /admin/records
 ========================================= */
 
 async function loadAdminRecords(){
@@ -642,156 +726,11 @@ async function loadAdminRecords(){
  return result;
 }
 
-
 /* =========================================
-   5. PAYMENT VERIFICATION
-
-   IMPORTANT:
-   /admin/verify-payment igomba kubanza
-   kugereranywa na Worker 3.5.2.
-
-   Kwemeza ubwishyu bikorwa nyuma yo
-   kugenzura ko amafaranga yageze koko.
+   5. WITHDRAWAL REQUEST
+   POST /withdrawals/request
 ========================================= */
 
-async function verifyPayment(){
- const button=document.querySelector(
-  'button[onclick="verifyPayment()"]'
- );
-
- try{
-  const reference=valueOf("paymentReference");
-  const source=valueOf("paymentSource");
-  const note=valueOf("paymentNote");
-
-  const allowedSources=[
-   "advertisers",
-   "bonoma_requests",
-   "sponsors"
-  ];
-
-  if(!reference){
-   throw new Error("Andika Payment Reference.");
-  }
-
-  if(!allowedSources.includes(source)){
-   throw new Error("Hitamo ubwoko bw'ubwishyu bwemewe.");
-  }
-
-  const confirmed=confirm(
-   "Wagenzuye ko amafaranga yageze koko?"+
-   "\n\nKanda OK gusa niba wabigenzuye."
-  );
-
-  if(!confirmed)return;
-
-  if(button){
-   button.disabled=true;
-   button.textContent="Turimo kugenzura...";
-  }
-
-  const result=await api("/admin/verify-payment",{
-   method:"POST",
-   body:{
-    reference,
-    source,
-    note
-   }
-  },true);
-
-  showMessage(
-   "paymentStatus",
-   result.message || "Igenzura ry'ubwishyu ryoherejwe.",
-   true
-  );
-
-  byId("paymentReference").value="";
-  byId("paymentNote").value="";
-
-  await Promise.allSettled([
-   loadAdminStats(),
-   loadTreasury(),
-   loadAdminRecords()
-  ]);
-
- }catch(error){
-  showMessage("paymentStatus",error.message,false);
- }finally{
-  if(button){
-   button.disabled=false;
-   button.textContent="Genzura ubwishyu";
-  }
- }
-}
-
-console.log("☀️ URUMURI AI ADMIN — PART 2 LOADED");
-
-/* =====================================================
-   PART 3 IZAKOMEREZAHO HANO
-===================================================== *//* ====================================================/* =========================================
-   2. WITHDRAWAL REQUEST
-   POST /withdrawals/request
-
-   Route n'uburenganzira bwayo bigomba
-   kugereranywa na Worker 3.5.2.
-========================================= */
-
-async function loadTreasury(){
- const result=await api("/admin/treasury");
-
- const treasury=result.treasury || {};
- const currencies=treasury.currencies || {};
-
- const rwf=currencies.RWF || {};
- const usd=currencies.USD || {};
-
- byId("incomeRWF").textContent=
-  money(numberFrom(rwf,"totalIncome","income"));
-
- byId("expensesRWF").textContent=
-  money(numberFrom(rwf,"totalExpenses","expenses"));
-
- byId("balanceRWF").textContent=
-  money(numberFrom(rwf,"availableBalance","balance"));
-
- byId("incomeUSD").textContent=
-  money(numberFrom(usd,"totalIncome","income"));
-
- byId("expensesUSD").textContent=
-  money(numberFrom(usd,"totalExpenses","expenses"));
-
- byId("balanceUSD").textContent=
-  money(numberFrom(usd,"availableBalance","balance"));
-
- const transactions=Array.isArray(result.transactions)
-  ? result.transactions
-  : [];
-
- const rows=transactions.map(item=>
-  "<tr>"+
-   "<td>"+safe(item.reference || item.source_reference || "-")+"</td>"+
-   "<td>"+safe(item.transaction_type || item.source_type || "-")+"</td>"+
-   "<td>"+money(item.amount)+"</td>"+
-   "<td>"+safe(item.currency || "-")+"</td>"+
-   "<td>"+safe(item.created_at || "-")+"</td>"+
-  "</tr>"
- );
-
- byId("treasuryTable").innerHTML=rows.length
-  ? rows.join("")
-  : '<tr><td colspan="5">Nta transactions ziraboneka.</td></tr>';
-
- return result;
-  }
-
-
-/* =========================================
-   2. WITHDRAWAL REQUEST
-   POST /withdrawals/request
-
-   Route n'uburenganzira bwayo bigomba
-   kugereranywa na Worker 3.
-   ========================================= */
 async function requestWithdrawal(){
  const button=document.querySelector(
   'button[onclick="requestWithdrawal()"]'
@@ -862,16 +801,17 @@ async function requestWithdrawal(){
 
  }catch(error){
   showMessage("withdrawStatus",error.message,false);
+
  }finally{
   if(button){
    button.disabled=false;
    button.textContent="Ohereza ubusabe";
   }
  }
- }
+}
 
 /* =========================================
-   3. LOAD WITHDRAWALS
+   6. LOAD WITHDRAWALS
    GET /admin/withdrawals
 ========================================= */
 
@@ -894,6 +834,7 @@ async function loadWithdrawals(){
    actions=
     '<button type="button" data-withdraw-action="APPROVE" data-reference="'+safe(reference)+'">Emeza</button>'+
     '<button type="button" class="danger" data-withdraw-action="REJECT" data-reference="'+safe(reference)+'">Anga</button>';
+
   }else if(status==="APPROVED"){
    actions=
     '<button type="button" data-withdraw-action="PAID" data-reference="'+safe(reference)+'">Yishyuwe</button>'+
@@ -919,14 +860,12 @@ async function loadWithdrawals(){
  return result;
 }
 
-
 /* =========================================
-   4. UPDATE WITHDRAWAL
+   7. UPDATE WITHDRAWAL
    POST /admin/update-withdrawal
 
-   Icyitonderwa:
-   Worker ni yo igomba kugenzura balance
-   mbere yo kwemeza withdrawal.
+   Worker igomba kugenzura balance mbere
+   yo kwemeza no kwishyura withdrawal.
 ========================================= */
 
 async function updateWithdrawal(reference,action){
@@ -935,7 +874,11 @@ async function updateWithdrawal(reference,action){
  const allowedActions=["APPROVE","REJECT","PAID"];
 
  if(!allowedActions.includes(action)){
-  showMessage("withdrawStatus","Igikorwa wahisemo nticyemewe.",false);
+  showMessage(
+   "withdrawStatus",
+   "Igikorwa wahisemo nticyemewe.",
+   false
+  );
   return;
  }
 
@@ -976,9 +919,8 @@ async function updateWithdrawal(reference,action){
  }
 }
 
-
 /* =========================================
-   5. WITHDRAWAL BUTTON EVENTS
+   8. WITHDRAWAL BUTTON EVENTS
 ========================================= */
 
 byId("withdrawalsTable").addEventListener("click",event=>{
@@ -991,86 +933,8 @@ byId("withdrawalsTable").addEventListener("click",event=>{
  );
 });
 
-
 /* =========================================
-   6. FINANCIAL REPORTS
-   GET /admin/reports
-========================================= */
-
-async function loadReports(){
- const area=byId("reportsArea");
-
- try{
-  const result=await api("/admin/treasury");
-  const treasury=result.treasury || {};
-  const currencies=treasury.currencies || {};
-
-  const rwf=currencies.RWF || {};
-  const usd=currencies.USD || {};
-
-  area.innerHTML=
-   "<div class='grid'>"+
-    "<div class='stat'>Amafaranga yinjiye RWF"+
-     "<strong>"+money(numberFrom(rwf,"totalIncome"))+"</strong>"+
-    "</div>"+
-    "<div class='stat'>Amafaranga yinjiye USD"+
-     "<strong>"+money(numberFrom(usd,"totalIncome"))+"</strong>"+
-    "</div>"+
-    "<div class='stat'>Amafaranga yasohotse RWF"+
-     "<strong>"+money(numberFrom(rwf,"totalExpenses"))+"</strong>"+
-    "</div>"+
-    "<div class='stat'>Amafaranga yasohotse USD"+
-     "<strong>"+money(numberFrom(usd,"totalExpenses"))+"</strong>"+
-    "</div>"+
-    "<div class='stat'>Asigaye RWF"+
-     "<strong>"+money(numberFrom(rwf,"availableBalance"))+"</strong>"+
-    "</div>"+
-    "<div class='stat'>Asigaye USD"+
-     "<strong>"+money(numberFrom(usd,"availableBalance"))+"</strong>"+
-    "</div>"+
-   "</div>";
-
- }catch(error){
-  area.textContent="Raporo ntiyabonetse: "+error.message;
- }
- }
-
-
-/* =========================================
-   7. ADMIN AUDIT LOGS
-   GET /admin/audit
-========================================= */
-
-async function loadAudit(){
- try{
-  const result=await api("/admin/audit");
-
-  const logs=Array.isArray(result.logs)
-   ? result.logs
-   : Array.isArray(result.audit_logs)
-    ? result.audit_logs
-    : [];
-
-  const rows=logs.map(item=>
-   "<tr>"+
-    "<td>"+safe(item.action || "-")+"</td>"+
-    "<td>"+safe(item.details || item.description || "-")+"</td>"+
-    "<td>"+safe(item.created_at || item.createdAt || "-")+"</td>"+
-   "</tr>"
-  );
-
-  byId("auditTable").innerHTML=rows.length
-   ? rows.join("")
-   : '<tr><td colspan="3">Nta makuru aragaragara.</td></tr>';
-
- }catch(error){
-  setAdminStatus("Audit Logs: "+error.message,false);
- }
-}
-
-
-/* =========================================
-   8. LOAD SERVICES
+   9. LOAD SERVICES
    GET /admin/services
 ========================================= */
 
@@ -1101,7 +965,7 @@ async function loadServices(category){
    "<h3>"+safe(currentServiceCategory)+"</h3>"+
    '<div class="card">'+
     "<h3>Ongeramo cyangwa uhindure serivisi</h3>"+
-    '<input id="serviceId" placeholder="Service ID (iyo ihari)">'+
+    '<input id="serviceId" placeholder="Service ID (iyo ihari)>'+
     '<input id="serviceName" placeholder="Izina rya serivisi">'+
     '<textarea id="serviceDescription" placeholder="Ibisobanuro"></textarea>'+
     '<input id="servicePrice" type="number" min="0" step="any" placeholder="Igiciro">'+
@@ -1137,13 +1001,14 @@ async function loadServices(category){
  }
 }
 
-
 /* =========================================
-   9. SAVE SERVICE
+   10. SAVE SERVICE
    POST /admin/services/save
 ========================================= */
 
 async function saveService(){
+ const button=byId("saveServiceButton");
+
  try{
   const price=Number(valueOf("servicePrice") || 0);
   const currency=valueOf("serviceCurrency");
@@ -1169,8 +1034,10 @@ async function saveService(){
    throw new Error("Hitamo ifaranga ryemewe.");
   }
 
-  const button=byId("saveServiceButton");
-  if(button)button.disabled=true;
+  if(button){
+   button.disabled=true;
+   button.textContent="Turimo kubika...";
+  }
 
   const result=await api("/admin/services/save",{
    method:"POST",
@@ -1187,12 +1054,17 @@ async function saveService(){
 
  }catch(error){
   showMessage("serviceStatus",error.message,false);
+
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent="Bika serivisi";
+  }
  }
 }
 
-
 /* =========================================
-   10. CHANGE SERVICE STATUS
+   11. CHANGE SERVICE STATUS
    POST /admin/services/status
 ========================================= */
 
@@ -1231,9 +1103,8 @@ async function changeServiceStatus(id,status){
  }
 }
 
-
 /* =========================================
-   11. SERVICE BUTTON EVENTS
+   12. SERVICE BUTTON EVENTS
 ========================================= */
 
 byId("servicesArea").addEventListener("click",event=>{
@@ -1274,9 +1145,224 @@ byId("servicesArea").addEventListener("click",event=>{
  }
 });
 
+/* PART 3 IZAKOMEREZAHO HANO *//* =====================================================
+   ☀️ URUMURI AI ADMIN
+   PART 3 OF 3
+   TREASURY + PAYMENT VERIFICATION
+   FINANCIAL REPORTS + AUDIT LOGS
+   INITIALIZATION
+===================================================== */
 
 /* =========================================
-   12. FINAL INITIALIZATION
+   1. LOAD TREASURY
+   GET /admin/treasury
+========================================= */
+
+async function loadTreasury(){
+ const result=await api("/admin/treasury");
+
+ const treasury=result.treasury || result.data || {};
+ const currencies=treasury.currencies || {};
+
+ const rwf=currencies.RWF || {};
+ const usd=currencies.USD || {};
+
+ byId("incomeRWF").textContent=
+  money(numberFrom(rwf,"totalIncome","income","income_total"));
+
+ byId("expensesRWF").textContent=
+  money(numberFrom(rwf,"totalExpenses","expenses","expense_total"));
+
+ byId("balanceRWF").textContent=
+  money(numberFrom(rwf,"availableBalance","balance","available_balance"));
+
+ byId("incomeUSD").textContent=
+  money(numberFrom(usd,"totalIncome","income","income_total"));
+
+ byId("expensesUSD").textContent=
+  money(numberFrom(usd,"totalExpenses","expenses","expense_total"));
+
+ byId("balanceUSD").textContent=
+  money(numberFrom(usd,"availableBalance","balance","available_balance"));
+
+ const transactions=
+  Array.isArray(result.transactions) ? result.transactions :
+  Array.isArray(treasury.transactions) ? treasury.transactions :
+  [];
+
+ const rows=transactions.map(item=>
+  "<tr>"+
+   "<td>"+safe(item.reference || item.transaction_id || "-")+"</td>"+
+   "<td>"+safe(item.type || item.description || "-")+"</td>"+
+   "<td>"+money(item.amount)+"</td>"+
+   "<td>"+safe(item.currency || "-")+"</td>"+
+   "<td>"+safe(item.created_at || item.createdAt || item.date || "-")+"</td>"+
+  "</tr>"
+ );
+
+ byId("treasuryTable").innerHTML=rows.length
+  ? rows.join("")
+  : '<tr><td colspan="5">Nta transactions ziraboneka.</td></tr>';
+
+ return result;
+}
+
+/* =========================================
+   2. PAYMENT VERIFICATION
+   POST /admin/verify-payment
+========================================= */
+
+async function verifyPayment(){
+ const button=document.querySelector(
+  'button[onclick="verifyPayment()"]'
+ );
+
+ try{
+  const reference=valueOf("paymentReference");
+  const source=valueOf("paymentSource");
+  const note=valueOf("paymentNote");
+
+  if(!reference){
+   throw new Error("Andika Payment Reference.");
+  }
+
+  if(![
+   "advertisers",
+   "bonoma_requests",
+   "sponsors"
+  ].includes(source)){
+   throw new Error("Hitamo ubwoko bw'ubwishyu bwemewe.");
+  }
+
+  if(!confirm(
+   "Wamaze kugenzura ko amafaranga y'iyi reference yageze koko?"
+  )){
+   return;
+  }
+
+  if(button){
+   button.disabled=true;
+   button.textContent="Turimo kugenzura...";
+  }
+
+  const result=await api("/admin/verify-payment",{
+   method:"POST",
+   body:{
+    reference,
+    source,
+    note
+   }
+  },true);
+
+  showMessage(
+   "paymentStatus",
+   result.message || "Ubu wishyu bwagenzuwe.",
+   true
+  );
+
+  byId("paymentReference").value="";
+  byId("paymentNote").value="";
+
+  await Promise.all([
+   loadAdminRecords(),
+   loadTreasury(),
+   loadAdminStats()
+  ]);
+
+ }catch(error){
+  showMessage("paymentStatus",error.message,false);
+
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent="Genzura ubwishyu";
+  }
+ }
+}
+
+/* =========================================
+   3. FINANCIAL REPORTS
+   GET /admin/treasury
+========================================= */
+
+async function loadReports(){
+ const area=byId("reportsArea");
+
+ try{
+  area.textContent="Turimo gutegura raporo...";
+
+  const result=await api("/admin/treasury");
+  const treasury=result.treasury || result.data || {};
+  const currencies=treasury.currencies || {};
+
+  const rwf=currencies.RWF || {};
+  const usd=currencies.USD || {};
+
+  area.innerHTML=
+   "<div class='grid'>"+
+    "<div class='stat'>Amafaranga yinjiye RWF"+
+     "<strong>"+money(numberFrom(rwf,"totalIncome","income"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yinjiye USD"+
+     "<strong>"+money(numberFrom(usd,"totalIncome","income"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yasohotse RWF"+
+     "<strong>"+money(numberFrom(rwf,"totalExpenses","expenses"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Amafaranga yasohotse USD"+
+     "<strong>"+money(numberFrom(usd,"totalExpenses","expenses"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Asigaye RWF"+
+     "<strong>"+money(numberFrom(rwf,"availableBalance","balance"))+"</strong>"+
+    "</div>"+
+    "<div class='stat'>Asigaye USD"+
+     "<strong>"+money(numberFrom(usd,"availableBalance","balance"))+"</strong>"+
+    "</div>"+
+   "</div>";
+
+ }catch(error){
+  area.textContent="Raporo ntiyabonetse: "+error.message;
+ }
+}
+
+/* =========================================
+   4. ADMIN AUDIT LOGS
+   GET /admin/audit
+========================================= */
+
+async function loadAudit(){
+ try{
+  const result=await api("/admin/audit");
+
+  const logs=Array.isArray(result.logs)
+   ? result.logs
+   : Array.isArray(result.audit_logs)
+    ? result.audit_logs
+    : [];
+
+  const rows=logs.map(item=>
+   "<tr>"+
+    "<td>"+safe(item.action || "-")+"</td>"+
+    "<td>"+safe(item.details || item.description || "-")+"</td>"+
+    "<td>"+safe(item.created_at || item.createdAt || "-")+"</td>"+
+   "</tr>"
+  );
+
+  byId("auditTable").innerHTML=rows.length
+   ? rows.join("")
+   : '<tr><td colspan="3">Nta makuru aragaragara.</td></tr>';
+
+ }catch(error){
+  setAdminStatus("Audit Logs: "+error.message,false);
+ }
+}
+
+/* =========================================
+   5. FINAL INITIALIZATION
 ========================================= */
 
 console.log("☀️ URUMURI AI ADMIN — ALL PARTS LOADED");
+
+</script>
+</body>
+</html>
