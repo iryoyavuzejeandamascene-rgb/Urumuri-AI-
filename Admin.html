@@ -1,4 +1,94 @@
-<nav class="nav" id="adminNav">
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071329">
+<meta name="description" content="URUMURI AI ADMIN Dashboard">
+<title>URUMURI AI ADMIN</title>
+  <style>
+*{box-sizing:border-box}
+:root{
+--navy:#071329;--blue:#10213e;--blue2:#18345c;
+--purple:#34245f;--gold:#f2c14e;--white:#fff;
+--muted:#aab8cc;--line:#263b5b;--green:#20b879;
+--red:#e05260;--orange:#e99b38;
+}
+body{margin:0;background:var(--navy);color:var(--white);
+font-family:Arial,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{background:linear-gradient(110deg,#10213e,#34245f);
+padding:16px;border-bottom:2px solid var(--gold)}
+.header-inner{max-width:1200px;margin:auto;display:flex;
+align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:bold;color:var(--gold)}
+.tagline{color:#d4dced;font-size:12px;margin-top:5px}
+.container{max-width:1200px;margin:20px auto;padding:0 14px}
+.panel{background:var(--blue);border:1px solid var(--line);
+border-radius:12px;padding:16px;margin-bottom:16px}
+.login-box{max-width:420px;margin:55px auto}
+h2,h3{margin-top:0}
+h2{color:var(--gold);font-size:20px}
+h3{font-size:16px;color:#f4d889}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;
+color:white;background:#09172d;border:1px solid #385174;border-radius:7px}
+textarea{min-height:75px;resize:vertical}
+label{display:block;color:#d9e2ef;font-size:13px}
+.btn{border:0;border-radius:7px;padding:10px 14px;
+background:var(--gold);color:#17243b;font-weight:bold}
+.btn.secondary{background:#29476d;color:white}
+.btn.danger{background:var(--red);color:white}
+.btn.success{background:var(--green);color:#06251a}
+.btn.small{padding:7px 9px;font-size:12px;margin:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:10px;border-radius:7px;margin:10px 0;
+background:#142d4d;color:#dce8f7;white-space:pre-wrap}
+.status.error{background:#542630;color:#fff}
+.status.ok{background:#124a39;color:#fff}
+.hidden{display:none!important}
+.nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}
+.nav button{background:#1b3152;color:#dce7f5;border:1px solid #3a5273;
+border-radius:7px;padding:9px 11px}
+.nav button.active{background:var(--gold);color:#17243b}
+.section{display:none}
+.section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#0b1a32;border:1px solid var(--line);
+padding:14px;border-radius:10px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:23px;color:var(--gold);margin-top:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:10px;border-bottom:1px solid var(--line);
+text-align:left;vertical-align:top}
+th{color:var(--gold);background:#0b1a32}
+td{color:#e2eaf5}
+.muted{color:var(--muted)}
+.actions{display:flex;gap:5px;flex-wrap:wrap}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:600px){
+.container{padding:0 9px;margin:12px auto}
+.panel{padding:12px}
+header{padding:13px}
+.brand{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="header-inner">
+<div>
+<div class="brand">☀️ URUMURI AI — ADMIN</div>
+<div class="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</div>
+</div>
+<div id="headerStatus" class="muted">Admin Dashboard</div>
+</div>
+</header>
+<main class="container">
+  <nav class="nav" id="adminNav">
 <button class="active" data-section="dashboard">Dashboard</button>
 <button data-section="services">Services</button>
 <button data-section="advertising">Advertising</button>
