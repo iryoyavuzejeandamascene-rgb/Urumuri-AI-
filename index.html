@@ -1863,6 +1863,7 @@ formData.forEach((value, key) => {
   payload[key] = value;
 });
 
+
 // Huza amazina ya form n'ayo Worker isaba.
 if (formId === "advertisingForm") {
   payload.name =
@@ -1892,31 +1893,7 @@ if (formId === "advertisingForm") {
 }
 
 payload.language = currentLanguage;
-  
     
-
-  payload.phone =
-    payload.phone ||
-    payload.contact ||
-    "";
-
-  payload.business =
-    payload.businessName ||
-    payload.business ||
-    payload.business_name ||
-    "";
-
-  payload.country =
-    payload.country ||
-    "";
-
-  payload.paymentMethod =
-    payload.paymentMethod ||
-    payload.payment_method ||
-    "";
-}
-
-payload.language = currentLanguage;
 
     const response = await fetch(WORKER_URL + endpoint, {
       method: "POST",
