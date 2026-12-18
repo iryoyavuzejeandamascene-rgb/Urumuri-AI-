@@ -668,8 +668,11 @@ async function refreshDashboard(){
   }catch(error){
     setAdminStatus(error.message,false);
   }
-}/* =========================================
+}
+  
+/* =========================================
    PUBLIC REGISTRATION — ADVERTISING
+   COMPATIBLE WITH WORKER VERSION 3.5.2
 ========================================= */
 
 async function registerAdvertising(){
@@ -677,31 +680,60 @@ async function registerAdvertising(){
     const country=valueOf("adCountry");
     const days=Number(valueOf("adDuration"));
 
-    let amount=0;
-    let currency="RWF";
+    const paymentMethod=valueOf("adPaymentMethod");
 
-    if(country==="Rwanda"){
-      amount=days===1?500:days===7?3000:12000;
-    }else{
-      amount=days===1?5:days===7?30:120;
-      currency="USD";
-    }
+    const amount=country==="Rwanda"
+      ? (days===1?500:days===7?3000:days===30?12000:0)
+      : (days===1?5:days===7?30:days===30?120:0);
+
+    const currency=country==="Rwanda"?"RWF":"USD";
 
     const data={
       name:valueOf("adName"),
+      owner_name:valueOf("adName"),
+
+      phone:valueOf("adContact"),
       contact:valueOf("adContact"),
+
+      email:valueOf("adEmail"),
+
+      business:valueOf("adBusiness"),
+      business_name:valueOf("adBusiness"),
+
       country:country,
+
+      duration:days===1?"daily":
+               days===7?"weekly":
+               days===30?"monthly":"",
+
       duration_days:days,
       days:days,
+
       message:valueOf("adMessage"),
       description:valueOf("adMessage"),
+
       amount:amount,
       price:amount,
-      currency:currency
+      currency:currency,
+
+      paymentMethod:paymentMethod,
+      payment_method:paymentMethod,
+
+      language:"rw"
     };
 
-    if(!data.name || !data.contact){
-      throw new Error("Uzuza izina na telefoni cyangwa email.");
+    if(
+      !data.name ||
+      !data.phone ||
+      !data.business ||
+      !data.country ||
+      !data.duration ||
+      !data.paymentMethod ||
+      !amount
+    ){
+      throw new Error(
+        "Uzuza izina, telefoni, ubucuruzi, igihe n'uburyo bwo kwishyura."
+      );
     }
 
     const result=await api("/advertising/register",{
@@ -711,12 +743,21 @@ async function registerAdvertising(){
 
     showMessage(
       "adMessageStatus",
-      result.message || "Ubusabe bwo kwamamaza bwoherejwe."
+      result.message ||
+      "Ubusabe bwo kwamamaza bwoherejwe neza."
     );
+
+    await refreshDashboard();
+
   }catch(error){
-    showMessage("adMessageStatus",error.message,false);
+    showMessage(
+      "adMessageStatus",
+      error.message,
+      false
+    );
   }
 }
+  
 
 /* =========================================
    PUBLIC REGISTRATION — BONOMA
