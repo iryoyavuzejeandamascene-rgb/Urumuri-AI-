@@ -1862,7 +1862,18 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
 formData.forEach((value, key) => {
   payload[key] = value;
 });
+// FIX ADVERTISING DURATION
+if (formId === "advertisingForm") {
+  const durationMap = {
+    "1": "daily",
+    "7": "weekly",
+    "30": "monthly"
+  };
 
+  payload.duration =
+    durationMap[String(payload.duration)] ||
+    payload.duration;
+  }
 
 
 if (formId === "advertisingForm") {
