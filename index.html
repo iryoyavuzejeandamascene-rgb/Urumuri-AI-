@@ -454,14 +454,25 @@ header{padding:10px}
 .chat-input-area{gap:5px}
 .primary-btn{padding:11px}
 }
-</style>
-  -input-area{gap:5px}
-.primary-btn{padding:11px}
+
+/* CSS zisanzwe za URUMURI AI */
+
+@media (max-width: 600px) {
+  .action-card {
+    padding: 11px;
+  }
+
+  .chat-input-area {
+    gap: 5px;
+  }
+
+  .primary-btn {
+    padding: 11px;
+  }
 }
 
-  /* CSS zisanzwe za URUMURI AI */
-
 /* URUMURI AI ADVERTISEMENT DISPLAY */
+
 .advertisement-display {
   display: block;
   width: 100%;
@@ -492,93 +503,86 @@ header{padding:10px}
   margin-bottom: 0;
   color: #52627a;
 }
-  <link rel="manifest" href="./manifest.json">
+
+</style>
+
+<link rel="manifest" href="./manifest.json">
 </head>
 
 <body>
 
 <header>
-<div class="brand">
-<div class="logo">☀️</div>
-<div>
-  <link rel="manifest" href="./manifest.json">
-</head>
-
-<body>
-
-<header>
-<div class="brand">
-<div class="logo">☀️</div>
-<div>
-<h1>URUMURI AI</h1>
-<small id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</small>
-</div>
-</div>
+  <div class="brand">
+    <div class="logo">☀️</div>
+    <div>
+      <h1>URUMURI AI</h1>
+      <small id="tagline">Urumuri rw'ubumenyi, igisubizo cy'ibibazo byawe.</small>
+    </div>
+  </div>
 </header>
 
 <div class="language-picker">
-<h3 id="languageTitle">Hitamo ururimi / Choose language</h3>
+  <h3 id="languageTitle">Hitamo ururimi / Choose language</h3>
 
-<div class="language-buttons">
-<button type="button" data-language="rw" class="active" onclick="changeLanguage('rw')">Kinyarwanda</button>
-<button type="button" data-language="en" onclick="changeLanguage('en')">English</button>
-<button type="button" data-language="fr" onclick="changeLanguage('fr')">Français</button>
-<button type="button" data-language="sw" onclick="changeLanguage('sw')">Kiswahili</button>
-<button type="button" data-language="ar" onclick="changeLanguage('ar')">العربية</button>
-</div>
+  <div class="language-buttons">
+    <button type="button" data-language="rw" class="active" onclick="changeLanguage('rw')">Kinyarwanda</button>
+    <button type="button" data-language="en" onclick="changeLanguage('en')">English</button>
+    <button type="button" data-language="fr" onclick="changeLanguage('fr')">Français</button>
+    <button type="button" data-language="sw" onclick="changeLanguage('sw')">Kiswahili</button>
+    <button type="button" data-language="ar" onclick="changeLanguage('ar')">العربية</button>
+  </div>
 </div>
 
 <main>
 
 <section id="homePage" class="page-section">
 
-<div class="welcome">
-<h2 id="welcomeTitle">Murakaza neza kuri Urumuri AI</h2>
-<p id="welcomeText">
-Ubumenyi mu burezi, ubucuruzi n'ubuvuzi.
-Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.
-</p>
-</div>
-
-<h3 class="category-title" id="categoryTitle">Hitamo icyiciro</h3>
-
-<div class="categories">
-<button type="button" class="category-btn active" data-category="EDUCATION" onclick="openCategory('EDUCATION',this)">UBUREZI</button>
-<button type="button" class="category-btn" data-category="UBUCURUZI" onclick="openCategory('UBUCURUZI',this)">UBUCURUZI</button>
-<button type="button" class="category-btn" data-category="UBUVUZI" onclick="openCategory('UBUVUZI',this)">UBUVUZI</button>
-</div>
-
-<!-- URUMURI AI ADVERTISEMENT DISPLAY -->
-<section id="advertisementDisplay" class="advertisement-display">
-
-  <h3 id="advertisementTitle">
-    ☀️ AMATANGAZO
-  </h3>
-
-  <div id="advertisementList">
-    <div class="advertisement-empty">
-      <strong>Kwamamaza kuri URUMURI AI</strong>
-      <p>
-        Tangaza ibikorwa cyangwa ubucuruzi bwawe
-        hano, ugere ku bantu benshi.
-      </p>
-    </div>
+  <div class="welcome">
+    <h2 id="welcomeTitle">Murakaza neza kuri URUMURI AI</h2>
+    <p id="welcomeText">
+      Ubumenyi mu burezi, ubucuruzi n'ubuvuzi.
+      Baza ikibazo cyawe ubone igisubizo mu rurimi wahisemo.
+    </p>
   </div>
 
-</section>
-<!-- END ADVERTISEMENT DISPLAY -->
-  
-<div class="content-grid">
+  <h3 class="category-title" id="categoryTitle">Hitamo icyiciro</h3>
 
-<section class="panel chat-panel">
+  <div class="categories">
+    <button type="button" class="category-btn active" data-category="EDUCATION" onclick="openCategory('EDUCATION',this)">UBUREZI</button>
+    <button type="button" class="category-btn" data-category="UBUCURUZI" onclick="openCategory('UBUCURUZI',this)">UBUCURUZI</button>
+    <button type="button" class="category-btn" data-category="UBUVUZI" onclick="openCategory('UBUVUZI',this)">UBUVUZI</button>
+  </div>
 
-<h3 id="chatTitle">☀️ Uruganiriro — Ganira na AI</h3>
+  <!-- URUMURI AI ADVERTISEMENT DISPLAY -->
+  <section id="advertisementDisplay" class="advertisement-display">
 
-<div id="messageList" class="message-list" aria-live="polite">
-<div class="message bot" id="firstMessage">
-Murakaza neza! Andika ikibazo cyawe hano.
-</div>
-</div>
+    <h3 id="advertisementTitle">☀️ AMATANGAZO</h3>
+
+    <div id="advertisementList">
+      <div class="advertisement-empty">
+        <strong>Kwamamaza kuri URUMURI AI</strong>
+        <p>
+          Tangaza ibikorwa cyangwa ubucuruzi bwawe
+          hano, ugere ku bantu benshi.
+        </p>
+      </div>
+    </div>
+
+  </section>
+  <!-- END ADVERTISEMENT DISPLAY -->
+
+  <div class="content-grid">
+
+    <section class="panel chat-panel">
+
+      <h3 id="chatTitle">☀️ Uruganiriro — Ganira na AI</h3>
+
+      <div id="messageList" class="message-list" aria-live="polite">
+        <div class="message bot" id="firstMessage">
+          Murakaza neza! Andika ikibazo cyawe hano.
+        </div>
+      </div>
+      
 
 <div class="chat-input-area">
 <textarea
