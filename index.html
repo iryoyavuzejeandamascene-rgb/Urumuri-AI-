@@ -501,6 +501,54 @@ header{padding:10px}
 
 .advertisement-empty p {
   margin-bottom: 0;
+  color: 
+    
+/* CSS zisanzwe za URUMURI AI */
+
+@media (max-width: 600px) {
+  .action-card {
+    padding: 11px;
+  }
+
+  .chat-input-area {
+    gap: 5px;
+  }
+
+  .primary-btn {
+    padding: 11px;
+  }
+}
+
+/* URUMURI AI ADVERTISEMENT DISPLAY */
+
+.advertisement-display {
+  display: block;
+  width: 100%;
+  margin: 20px 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #dce3f0;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.advertisement-display h3 {
+  color: #102b55;
+  text-align: center;
+  margin: 0 0 14px;
+}
+
+.advertisement-empty {
+  background: #f1f5fb;
+  border: 1px dashed #aabbd4;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  color: #102b55;
+}
+
+.advertisement-empty p {
+  margin-bottom: 0;
   color: #52627a;
 }
 
@@ -560,8 +608,8 @@ header{padding:10px}
 
     <div id="advertisementList">
       <div class="advertisement-empty">
-        <strong>Kwamamaza kuri URUMURI AI</strong>
-        <p>
+        <strong id="advertisementEmptyTitle">Kwamamaza kuri URUMURI AI</strong>
+        <p id="advertisementEmptyText">
           Tangaza ibikorwa cyangwa ubucuruzi bwawe
           hano, ugere ku bantu benshi.
         </p>
@@ -582,6 +630,7 @@ header{padding:10px}
           Murakaza neza! Andika ikibazo cyawe hano.
         </div>
       </div>
+      
       
 
 <div class="chat-input-area">
