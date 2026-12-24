@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071329">
+  <title>URUMURI SKY</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: #071329; color: #f7f9ff;
+      font-family: Arial, sans-serif;
+    }
+    header { padding: 20px 16px 12px; text-align: center; }
+    .sun { color: #f5c451; font-size: 30px; }
+    h1 { margin: 4px 0; letter-spacing: 2px; font-size: 25px; }
+    .tagline { color: #b9c6dc; font-size: 13px; }
+    main { width: min(100% - 24px, 560px); margin: 0 auto 28px; }
+    .panel {
+      background: #10213d; border: 1px solid #263c5d; border-radius: 16px;
+      padding: 16px; margin: 12px 0;
+    }
+    label { display:block; margin-bottom:8px; font-weight:700; }
+    textarea {
+      width:100%; min-height:85px; resize:vertical; border-radius:10px;
+      border:1px solid #526783; padding:12px; background:#f8fbff; color:#101828;
+      font-size:16px;
+    }
+    button {
+      width:100%; border:0; border-radius:10px; padding:13px 14px;
+      margin-top:10px; font-size:15px; font-weight:700; cursor:pointer;
+    }
+    .primary { background:#f5c451; color:#17243b; }
+    .secondary { background:#294568; color:white; }
+    .danger { background:#7d2937; color:white; }
+    .camera-wrap {
+      position:relative; width:100%; aspect-ratio: 4 / 5; overflow:hidden;
+      border-radius:14px; background:#020711; display:none;
+    }
+    video { width:100%; height:100%; object-fit:cover; }
+    #skyMessage {
+      position:absolute; left:50%; top:34%; transform:translate(-50%,-50%);
+      width:90%; text-align:center; color:#fff; font-weight:800;
+      font-size:clamp(22px, 7vw, 42px); line-height:1.2;
+      text-shadow:0 2px 5px #000, 0 0 12px #176cff, 0 0 24px #176cff;
+      overflow-wrap:anywhere; pointer-events:none;
+    }
+    .hint { color:#bdc9dc; font-size:12px; line-height:1.5; }
+    .saved-item {
+      padding:10px; margin-top:8px; border-radius:9px; background:#1a3152;
+      overflow-wrap:anywhere;
+    }
+    .saved-item button { margin-top:7px; padding:9px; }
+    #status { min-height:20px; color:#f5d98c; font-size:13px; margin-top:8px; }
+    footer { text-align:center; color:#8294af; font-size:11px; padding:10px 16px 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="sun">☀️</div>
+    <h1>URUMURI SKY</h1>
+    <div class="tagline">Write in the Sky. Let Rwanda See.</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <label for="messageInput">Andika ubutumwa ushaka kubona kuri camera</label>
+      <textarea id="messageInput" maxlength="120" placeholder="Urugero: MURAKAZA NEZA MU RWANDA 🇷🇼"></textarea>
+      <button class="primary" id="showBtn">Erekana ubutumwa kuri camera</button>
+      <button class="secondary" id="saveBtn">Bika ubutumwa kuri iyi telefone</button>
+      <div id="status" role="status"></div>
+      <p class="hint">
+        Iyi ni prototype: ubutumwa bubikwa muri browser y'iyi telefone gusa.
+        Ntabwo buraboneka ku bandi bantu.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="camera-wrap" id="cameraWrap">
+        <video id="camera" autoplay playsinline muted></video>
+        <div id="skyMessage"></div>
+      </div>
+      <button class="secondary" id="stopBtn" style="display:none">Hagarika camera</button>
+      <p class="hint">Camera isaba uruhushya rwawe kandi ikora kuri HTTPS cyangwa localhost.</p>
+    </section>
+
+    <section class="panel">
+      <strong>Ubutumwa wab 저장ze kuri iyi telefone</strong>
+      <div id="savedList"></div>
+    </section>
+  </main>
+
+  <footer>URUMURI SKY · Prototype 0.1 · Umushinga wigenga</footer>
+
+  <script>
+    const input = document.getElementById('messageInput');
+    const statusBox = document.getElementById('status');
+    const camera = document.getElementById('camera');
+    const cameraWrap = document.getElementById('cameraWrap');
+    const skyMessage = document.getElementById('skyMessage');
+    const stopBtn = document.getElementById('stopBtn');
+    let cameraStream = null;
+
+    function getSaved() {
+      try { return JSON.parse(localStorage.getItem('urumuriSkyMessages') || '[]'); }
+      catch { return []; }
+    }
+
+    function renderSaved() {
+      const list = document.getElementById('savedList');
+      const messages = getSaved();
+      list.innerHTML = '';
+      if (!messages.length) {
+        list.textContent = 'Nta butumwa burabikwa.';
+        return;
+      }
+      messages.forEach((message, index) => {
+        const item = document.createElement('div');
+        item.className = 'saved-item';
+        const text = document.createElement('div');
+        text.textContent = message;
+        const show = document.createElement('button');
+        show.className = 'secondary';
+        show.textContent = 'Hitamo ubu butumwa';
+        show.onclick = () => { input.value = message; skyMessage.textContent = message; };
+        const remove = document.createElement('button');
+        remove.className = 'danger';
+        remove.textContent = 'Siba';
+        remove.onclick = () => {
+          const updated = getSaved();
+          updated.splice(index, 1);
+          localStorage.setItem('urumuriSkyMessages', JSON.stringify(updated));
+          renderSaved();
+        };
+        item.append(text, show, remove);
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const message = input.value.trim();
+      if (!message) { statusBox.textContent = 'Banza wandike ubutumwa.'; return; }
+      const messages = getSaved();
+      messages.unshift(message);
+      localStorage.setItem('urumuriSkyMessages', JSON.stringify(messages.slice(0, 20)));
+      statusBox.textContent = 'Ubutumwa bubitswe kuri iyi telefone.';
+      renderSaved();
+    });
+
+    document.getElementById('showBtn').addEventListener('click', async () => {
+      const message = input.value.trim();
+      if (!message) { statusBox.textContent = 'Banza wandike ubutumwa.'; return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusBox.textContent = 'Browser ntishyigikira camera hano. Gerageza Chrome kuri HTTPS.';
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } }, audio: false
+        });
+        camera.srcObject = cameraStream;
+        skyMessage.textContent = message;
+        cameraWrap.style.display = 'block';
+        stopBtn.style.display = 'block';
+        statusBox.textContent = 'Ubutumwa bugaragara kuri camera. Si projection mu kirere nyakuri.';
+      } catch (error) {
+        statusBox.textContent = 'Camera ntiyafungutse. Emerera browser gukoresha camera hanyuma wongere ugerageze.';
+      }
+    });
+
+    function stopCamera() {
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      camera.srcObject = null;
+      cameraWrap.style.display = 'none';
+      stopBtn.style.display = 'none';
+    }
+    stopBtn.addEventListener('click', stopCamera);
+    window.addEventListener('pagehide', stopCamera);
+    renderSaved();
+  </script>
+</body>
+</html>
