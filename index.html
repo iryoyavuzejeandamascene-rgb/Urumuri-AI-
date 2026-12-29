@@ -1991,7 +1991,8 @@ async function submitPublicForm(formId, endpoint, statusId, buttonId) {
 formData.forEach((value, key) => {
   payload[key] = value;
 });
-// FIX ADVERTISING DURATION
+
+// PREPARE FORM PAYLOAD
 if (formId === "advertisingForm") {
   const durationMap = {
     "1": "daily",
@@ -1999,36 +2000,26 @@ if (formId === "advertisingForm") {
     "30": "monthly"
   };
 
-  payload.duration =
-    durationMap[String(payload.duration)] ||
-    payload.duration;
-  }
-
-
-if (formId === "advertisingForm") {
   payload.name = payload.contactName || "";
   payload.business = payload.businessName || "";
   payload.phone = payload.phone || "";
   payload.country = payload.country || "";
   payload.paymentMethod = payload.paymentMethod || "";
-if (formId === "bonomaForm") {
-  payload.question = payload.reason || "";
-  }
-  const durationMap = {
-    "1": "daily",
-    "7": "weekly",
-    "30": "monthly"
-  };
 
   payload.duration =
     durationMap[String(payload.duration)] ||
     payload.duration;
 }
 
-payload.language = currentLanguage;
-    
-    
+if (formId === "bonomaForm") {
+  payload.name = payload.name || "";
+  payload.phone = payload.phone || "";
+  payload.question = payload.reason || "";
+  payload.requested_content = payload.reason || "";
+  payload.paymentMethod = payload.paymentMethod || "";
+}
 
+payload.language = currentLanguage;
     const response = await fetch(WORKER_URL + endpoint, {
       method: "POST",
       headers: {
