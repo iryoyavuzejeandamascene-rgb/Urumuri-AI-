@@ -1420,11 +1420,12 @@ async function createBonomaRequest(request, env) {
   );
 
   const requestedContent = cleanText(
-    body.question ||
-    body.requested_content ||
-    body.description,
-    2000
-  );
+  body.question ||
+  body.request ||
+  body.requested_content ||
+  body.description,
+  2000
+);
 
   const language = normalizeLanguage(
     body.language
