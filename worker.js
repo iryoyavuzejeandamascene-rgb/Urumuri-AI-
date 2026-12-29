@@ -2049,7 +2049,10 @@ async function updateWithdrawalRequest(request, env) {
 
     const reference = cleanText(body.reference, 100);
     const action = cleanText(body.action, 30).toUpperCase();
-    const note = cleanText(body.note || "", 500);
+    const note = cleanText(
+  body.note || body.notes || body.reason || body.admin_note || "",
+  500
+);
 
     if (!reference) {
       return jsonResponse({ success: false, error: "REFERENCE_REQUIRED" }, 400, request);
