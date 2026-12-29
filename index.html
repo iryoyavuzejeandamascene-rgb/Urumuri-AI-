@@ -2011,12 +2011,13 @@ if (formId === "advertisingForm") {
     payload.duration;
 }
 
+// PREPARE BONOMA PAYLOAD
 if (formId === "bonomaForm") {
-  payload.name = payload.name || "";
-  payload.phone = payload.phone || "";
-  payload.question = payload.reason || "";
-  payload.requested_content = payload.reason || "";
-  payload.paymentMethod = payload.paymentMethod || "";
+  payload.name = form.elements["name"].value.trim();
+  payload.phone = form.elements["phone"].value.trim();
+  payload.request = form.elements["reason"].value.trim();
+  payload.question = payload.request;
+  payload.paymentMethod = form.elements["paymentMethod"].value;
 }
 
 payload.language = currentLanguage;
