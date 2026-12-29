@@ -216,40 +216,79 @@ footer{
     </div>
 
     <h3>Kwiyandikisha kwamamaza</h3>
-    <input id="adName" placeholder="Izina ry'uwamamaza">
-    <input id="adContact" placeholder="Telefoni cyangwa email">
-    <select id="adCountry">
-      <option value="Rwanda">Rwanda</option>
-      <option value="International">International</option>
-    </select>
-    <select id="adDuration">
-      <option value="1">Umunsi 1</option>
-      <option value="7">Iminsi 7</option>
-      <option value="30">Iminsi 30</option>
-    </select>
-    <textarea id="adMessage" placeholder="Ubutumwa cyangwa ibisobanuro by'itangazo"></textarea>
-    <button onclick="registerAdvertising()">Ohereza ubusabe</button>
-    <div id="adMessageStatus"></div>
+<input id="adName" placeholder="Izina ry'uwamamaza">
+<input id="adContact" placeholder="Telefoni">
+<input id="adEmail" type="email" placeholder="Email (si ngombwa)">
+<input id="adBusiness" placeholder="Izina ry'ubucuruzi">
+
+<select id="adCountry">
+  <option value="Rwanda">Rwanda</option>
+  <option value="International">International</option>
+</select>
+
+<select id="adDuration">
+  <option value="1">Umunsi 1</option>
+  <option value="7">Iminsi 7</option>
+  <option value="30">Iminsi 30</option>
+</select>
+
+<select id="adPaymentMethod">
+  <option value="">Hitamo uburyo bwo kwishyura</option>
+  <option value="MTN_MOMO">MTN MoMo</option>
+  <option value="AIRTEL_MONEY">Airtel Money</option>
+</select>
+
+<textarea id="adMessage" placeholder="Ubutumwa cyangwa ibisobanuro by'itangazo"></textarea>
+
+<button onclick="registerAdvertising()">Ohereza ubusabe</button>
+<div id="adMessageStatus"></div>
   </div>
 
   <div class="card">
     <h2 class="section-title">BONOMA / PREMIUM ACCESS</h2>
-    <p>Igiciro: <strong>200 RWF</strong></p>
-    <input id="bonomaName" placeholder="Izina">
-    <input id="bonomaPhone" placeholder="Telefoni">
-    <textarea id="bonomaQuestion" placeholder="Ibisobanuro cyangwa serivisi ushaka"></textarea>
-    <button onclick="registerBonoma()">Ohereza ubusabe bwa Bonoma</button>
-    <div id="bonomaStatus"></div>
+    <h2 class="section-title">BONOMA / PREMIUM ACCESS</h2>
+<p>Igiciro: <strong>200 RWF</strong></p>
+
+<input id="bonomaName" placeholder="Izina">
+<input id="bonomaPhone" placeholder="Telefoni">
+
+<textarea id="bonomaQuestion" placeholder="Ibisobanuro cyangwa serivisi ushaka"></textarea>
+
+<select id="bonomaPaymentMethod">
+  <option value="">Hitamo uburyo bwo kwishyura</option>
+  <option value="MTN_MOMO">MTN MoMo</option>
+  <option value="AIRTEL_MONEY">Airtel Money</option>
+</select>
+
+<button onclick="registerBonoma()">Ohereza ubusabe bwa Bonoma</button>
+<div id="bonomaStatus"></div>
   </div>
 
   <div class="card">
     <h2 class="section-title">Abaterankunga / Sponsors</h2>
-    <input id="sponsorName" placeholder="Izina ry'umuterankunga">
-    <input id="sponsorPhone" placeholder="Telefoni">
-    <input id="sponsorEmail" placeholder="Email (si ngombwa)">
-    <textarea id="sponsorMessage" placeholder="Ubutumwa cyangwa ibisobanuro"></textarea>
-    <button onclick="registerSponsor()">Ohereza ubusabe</button>
-    <div id="sponsorStatus"></div>
+
+<input id="sponsorName" placeholder="Izina ry'umuterankunga">
+<input id="sponsorPhone" placeholder="Telefoni">
+<input id="sponsorEmail" type="email" placeholder="Email (si ngombwa)">
+<input id="sponsorOrganization" placeholder="Izina ry'ikigo cyangwa umuryango">
+
+<input id="sponsorAmount" type="number" min="1" placeholder="Amafaranga umuterankunga yemera gutanga">
+
+<select id="sponsorCurrency">
+  <option value="RWF">RWF</option>
+  <option value="USD">USD</option>
+</select>
+
+<select id="sponsorPaymentMethod">
+  <option value="">Hitamo uburyo bwo kwishyura</option>
+  <option value="MTN_MOMO">MTN MoMo</option>
+  <option value="AIRTEL_MONEY">Airtel Money</option>
+</select>
+
+<textarea id="sponsorMessage" placeholder="Ubutumwa cyangwa ibisobanuro"></textarea>
+
+<button onclick="registerSponsor()">Ohereza ubusabe</button>
+<div id="sponsorStatus"></div>
   </div>
 
   <div class="card">
@@ -673,13 +712,11 @@ async function refreshDashboard(){
 /* =========================================
    PUBLIC REGISTRATION — ADVERTISING
    COMPATIBLE WITH WORKER VERSION 3.5.2
-========================================= */
-
+========================================= 
 async function registerAdvertising(){
   try{
     const country=valueOf("adCountry");
     const days=Number(valueOf("adDuration"));
-
     const paymentMethod=valueOf("adPaymentMethod");
 
     const amount=country==="Rwanda"
@@ -691,34 +728,24 @@ async function registerAdvertising(){
     const data={
       name:valueOf("adName"),
       owner_name:valueOf("adName"),
-
       phone:valueOf("adContact"),
       contact:valueOf("adContact"),
-
       email:valueOf("adEmail"),
-
       business:valueOf("adBusiness"),
       business_name:valueOf("adBusiness"),
-
       country:country,
-
       duration:days===1?"daily":
                days===7?"weekly":
                days===30?"monthly":"",
-
       duration_days:days,
       days:days,
-
       message:valueOf("adMessage"),
       description:valueOf("adMessage"),
-
       amount:amount,
       price:amount,
       currency:currency,
-
       paymentMethod:paymentMethod,
       payment_method:paymentMethod,
-
       language:"rw"
     };
 
@@ -750,21 +777,17 @@ async function registerAdvertising(){
     await refreshDashboard();
 
   }catch(error){
-    showMessage(
-      "adMessageStatus",
-      error.message,
-      false
-    );
+    showMessage("adMessageStatus",error.message,false);
   }
 }
-  
-
 /* =========================================
    PUBLIC REGISTRATION — BONOMA
 ========================================= */
 
 async function registerBonoma(){
   try{
+    const paymentMethod=valueOf("bonomaPaymentMethod");
+
     const data={
       name:valueOf("bonomaName"),
       user_name:valueOf("bonomaName"),
@@ -774,11 +797,21 @@ async function registerBonoma(){
       requested_content:valueOf("bonomaQuestion"),
       description:valueOf("bonomaQuestion"),
       amount:200,
-      currency:"RWF"
+      currency:"RWF",
+      paymentMethod:paymentMethod,
+      payment_method:paymentMethod,
+      language:"rw"
     };
 
-    if(!data.name || !data.phone || !data.question){
-      throw new Error("Uzuza izina, telefoni n'ibisobanuro.");
+    if(
+      !data.name ||
+      !data.phone ||
+      !data.question ||
+      !data.paymentMethod
+    ){
+      throw new Error(
+        "Uzuza izina, telefoni, ibisobanuro n'uburyo bwo kwishyura."
+      );
     }
 
     const result=await api("/bonoma/request",{
@@ -790,6 +823,9 @@ async function registerBonoma(){
       "bonomaStatus",
       result.message || "Ubusabe bwa Bonoma bwoherejwe."
     );
+
+    await refreshDashboard();
+
   }catch(error){
     showMessage("bonomaStatus",error.message,false);
   }
