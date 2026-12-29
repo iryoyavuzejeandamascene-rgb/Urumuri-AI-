@@ -801,7 +801,9 @@ async function registerBonoma(){
       payment_method:paymentMethod,
       language:"rw"
     };
-
+if (formId === "bonomaForm") {
+  payload.question = payload.reason || "";
+  }
     if(
       !data.name ||
       !data.phone ||
