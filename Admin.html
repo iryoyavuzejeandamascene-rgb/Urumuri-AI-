@@ -843,12 +843,29 @@ async function registerSponsor(){
       phone:valueOf("sponsorPhone"),
       contact:valueOf("sponsorPhone"),
       email:valueOf("sponsorEmail"),
+      organization:valueOf("sponsorOrganization"),
+      company:valueOf("sponsorOrganization"),
+      amount:Number(valueOf("sponsorAmount")),
+      currency:valueOf("sponsorCurrency"),
+      paymentMethod:valueOf("sponsorPaymentMethod"),
+      payment_method:valueOf("sponsorPaymentMethod"),
       message:valueOf("sponsorMessage"),
-      description:valueOf("sponsorMessage")
+      description:valueOf("sponsorMessage"),
+      language:"rw"
     };
 
-    if(!data.name || !data.phone){
-      throw new Error("Uzuza izina na telefoni.");
+    if(
+      !data.name ||
+      !data.phone ||
+      !data.organization ||
+      !Number.isFinite(data.amount) ||
+      data.amount<=0 ||
+      !data.currency ||
+      !data.paymentMethod
+    ){
+      throw new Error(
+        "Uzuza izina, telefoni, ikigo, amafaranga n'uburyo bwo kwishyura."
+      );
     }
 
     const result=await api("/sponsors/register",{
@@ -860,6 +877,9 @@ async function registerSponsor(){
       "sponsorStatus",
       result.message || "Ubusabe bwoherejwe."
     );
+
+    await refreshDashboard();
+
   }catch(error){
     showMessage("sponsorStatus",error.message,false);
   }
@@ -953,7 +973,23 @@ async function loadWithdrawals(){
 
   const rows=items.map(function(item){
     const reference=item.reference || item.id || "";
-    const status=item.status || "PENDING";
+    const status=String(item.status || "PENDING").toUpperCase();
+
+    let actions="";
+
+    if(status==="PENDING"){
+      actions=
+        "<button onclick='updateWithdrawal(\""+
+        safe(reference)+"\",\"approve\")'>Emeza</button>"+
+        "<button class='danger' onclick='updateWithdrawal(\""+
+        safe(reference)+"\",\"reject\")'>Anga</button>";
+    }else if(status==="APPROVED"){
+      actions=
+        "<button onclick='updateWithdrawal(\""+
+        safe(reference)+"\",\"paid\")'>Yishyuwe</button>";
+    }else{
+      actions="Nta gikorwa";
+    }
 
     return "<tr>"+
       "<td>"+safe(reference)+"</td>"+
@@ -961,12 +997,8 @@ async function loadWithdrawals(){
       "<td>"+money(item.amount)+"</td>"+
       "<td>"+safe(item.currency || "-")+"</td>"+
       "<td>"+safe(status)+"</td>"+
-      "<td>"+
-      "<button onclick='updateWithdrawal(\""+
-      safe(reference)+"\",\"approve\")'>Emeza</button>"+
-      "<button class='danger' onclick='updateWithdrawal(\""+
-      safe(reference)+"\",\"reject\")'>Anga</button>"+
-      "</td></tr>";
+      "<td>"+actions+"</td>"+
+      "</tr>";
   });
 
   byId("withdrawalsTable").innerHTML=rows.length
@@ -977,16 +1009,19 @@ async function loadWithdrawals(){
 /* =========================================
    APPROVE / REJECT WITHDRAWAL
 ========================================= */
-
-async function updateWithdrawal(reference,action){
+  async function updateWithdrawal(reference,action){
   if(!reference){
     alert("Reference ntiyabonetse.");
     return;
   }
 
-  const question=action==="approve"
-    ? "Uremeza ubu busabe bwo kubikuza?"
-    : "Ushaka kwanga ubu busabe?";
+  const questions={
+    approve:"Uremeza ubu busabe bwo kubikuza?",
+    reject:"Ushaka kwanga ubu busabe?",
+    paid:"Uremeza ko amafaranga yamaze kwishyurwa?"
+  };
+
+  const question=questions[action] || "Uremeza iki gikorwa?";
 
   if(!confirm(question))return;
 
@@ -1003,10 +1038,11 @@ async function updateWithdrawal(reference,action){
 
     alert(result.message || "Igikorwa cyakozwe.");
     await refreshDashboard();
+
   }catch(error){
     alert(error.message);
   }
-}
+  }
 
 /* =========================================
    ADMIN AUDIT LOGS
