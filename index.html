@@ -2011,7 +2011,9 @@ if (formId === "advertisingForm") {
   payload.phone = payload.phone || "";
   payload.country = payload.country || "";
   payload.paymentMethod = payload.paymentMethod || "";
-
+if (formId === "bonomaForm") {
+  payload.question = payload.reason || "";
+  }
   const durationMap = {
     "1": "daily",
     "7": "weekly",
